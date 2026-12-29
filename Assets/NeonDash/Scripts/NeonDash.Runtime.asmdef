@@ -1,0 +1,1 @@
+{ "name": "NeonDash.Runtime", "rootNamespace": "NeonDash", "references": ["Unity.InputSystem", "UnityEngine.UI"], "autoReferenced": true }

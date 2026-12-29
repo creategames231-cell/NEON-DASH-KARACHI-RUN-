@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0343ed763acd1be44856cfe5afd30b8c, type: 3}
+  m_Name: Obstacles_Karachi
+  m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.ObstacleSet
+  types:
+  - name: Rickshaw
+    variants:
+    - {fileID: 7585744659296211947, guid: c64892560c58c6e44a142ea709405be4, type: 3}
+    - {fileID: 2627403971877137861, guid: 7b2fe7fb17fc44c40b033c2d2cc8a903, type: 3}
+    - {fileID: 1483137396434492410, guid: da7b9624324486d4aad3099daa4b6c57, type: 3}
+    pass: 0
+    motions: 14
+    halfWidth: 0.68
+    halfLength: 1.4
+    bottom: 0
+    top: 1.95
+    weight: 4.5
+    from: 0
+  - name: Minibus
+    variants:
+    - {fileID: 5514211525775440352, guid: a0b1018f4cdbd7241a01454fcbba12e7, type: 3}
+    pass: 0
+    motions: 7
+    halfWidth: 1.08
+    halfLength: 3.1
+    bottom: 0
+    top: 2.6
+    weight: 1.2
+    from: 250
+  - name: Parked motorbike
+    variants:
+    - {fileID: 6903777831997959874, guid: 4c432884757a12340beb18e4b43d56e8, type: 3}
+    pass: 1
+    motions: 1
+    halfWidth: 0.38
+    halfLength: 0.9
+    bottom: 0
+    top: 1.05
+    weight: 1.2
+    from: 60
+  - name: Delivery bike
+    variants:
+    - {fileID: 2306701447427693900, guid: b896ffe1e7fa630479dfb5106ceee756, type: 3}
+    pass: 0
+    motions: 6
+    halfWidth: 0.4
+    halfLength: 0.95
+    bottom: 0
+    top: 1.75
+    weight: 1.4
+    from: 150
+  - name: Fruit cart
+    variants:
+    - {fileID: 1193317686568515309, guid: 2d608756562e7684eaf68e952f090801, type: 3}
+    pass: 0
+    motions: 1
+    halfWidth: 0.68
+    halfLength: 1.1
+    bottom: 0
+    top: 2.3
+    weight: 1.2
+    from: 0
+  - name: Road work barrier
+    variants:
+    - {fileID: 1091635084429047305, guid: 11e14134652e4084c831b4a338bf7476, type: 3}
+    pass: 1
+    motions: 1
+    halfWidth: 1
+    halfLength: 0.25
+    bottom: 0
+    top: 1
+    weight: 1.6
+    from: 0
+  - name: Low scaffold
+    variants:
+    - {fileID: 6161027323321720828, guid: 2f49a96a48dfaad4fbd2d731ba37b82e, type: 3}
+    pass: 2
+    motions: 1
+    halfWidth: 1.1
+    halfLength: 0.35
+    bottom: 1.1
+    top: 2.7
+    weight: 1.8
+    from: 90
+  - name: Water cans
+    variants:
+    - {fileID: 8141979310222658232, guid: 1ef1663b4e47ee54b9ae229a224a9e17, type: 3}
+    pass: 1
+    motions: 1
+    halfWidth: 1
+    halfLength: 0.25
+    bottom: 0
+    top: 0.8
+    weight: 1.1
+    from: 0
+  - name: Fruit crates
+    variants:
+    - {fileID: 2094494125300384386, guid: 2cafd5dfe9af18442b61047cdc2cbf56, type: 3}
+    pass: 1
+    motions: 1
+    halfWidth: 1.05
+    halfLength: 0.32
+    bottom: 0
+    top: 0.65
+    weight: 1.1
+    from: 120
+  quietStart: 45
+  easyGap: 1.75
+  hardGap: 1.05
+  minimumGap: 17
+  difficultyDistance: 1500
+  visibleRange: 120
+  drive: 0.32
+  movingShare: 0.6

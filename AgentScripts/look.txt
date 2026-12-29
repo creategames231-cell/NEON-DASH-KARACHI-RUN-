@@ -1,0 +1,6 @@
+Karachi_01;l_stall;1.5,1.7,6;6.5,1.0,10;45
+Karachi_02;l_dhaba;1.5,1.8,27;7,1.0,31;50
+Obstacle_RickshawBlue;l_rick;1.6,1.5,3.4;0,0.9,0;40
+Obstacle_DeliveryBike;l_bike;2.0,1.4,2.4;0,0.8,0;40
+Obstacle_RickshawGreen;l_rickside;3.6,1.3,0.6;0,0.9,0;40
+Walker_1;l_npc;0.8,1.5,2.6;0,0.9,0;40

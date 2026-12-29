@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ff767b3dc0601649ba60084b3e461f4, type: 3}
+  m_Name: Track_NeonCity
+  m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.TrackSettings
+  chunks:
+  - {fileID: 7095777318184503140, guid: 2c817ec7f1f2b0241bc89446b1b473c2, type: 3}
+  - {fileID: 1606047593547511268, guid: 9bf6ece2b4529ef43a286be18446a90c, type: 3}
+  - {fileID: 1273218228614604100, guid: 4ae1c1bd22938154db48c09e66ae5324, type: 3}
+  - {fileID: 3895633284596458282, guid: 97fc5a279b1e1994d8b996f56b7acb4b, type: 3}
+  - {fileID: 4032773601627927848, guid: 5f0914c3b1f170f44bb8d6d5c9f91e86, type: 3}
+  - {fileID: 5857873291133011310, guid: dfd1bf90b8b1eb246bd5e8a8ae46d7a9, type: 3}
+  chunkLength: 40
+  chunksAhead: 6
+  chunksBehind: 1
+  originShiftChunks: 25
