@@ -134,7 +134,7 @@ namespace NeonDash.EditorTools
             {
                 string path = Snd + n + (music ? ".ogg" : ".wav"); var imp = (AudioImporter)AssetImporter.GetAtPath(path) ?? throw new Exception("missing " + path); var s = imp.defaultSampleSettings; bool loop = n.EndsWith("_loop");
                 var type = music ? AudioClipLoadType.Streaming : loop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; var format = music ? AudioCompressionFormat.Vorbis : loop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
-                if (s.loadType != type || s.compressionFormat != format) { s.loadType = type; s.compressionFormat = format; s.quality = 0.6f; imp.defaultSampleSettings = s; imp.SaveAndReimport(); }
+                if (s.loadType != type || s.compressionFormat != format || !s.preloadAudioData) { s.preloadAudioData = true; s.loadType = type; s.compressionFormat = format; s.quality = 0.6f; imp.defaultSampleSettings = s; imp.SaveAndReimport(); }
                 return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             }
             Wire(a, parts);

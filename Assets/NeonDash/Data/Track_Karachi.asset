@@ -13,14 +13,17 @@ MonoBehaviour:
   m_Name: Track_Karachi
   m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.TrackSettings
   chunks:
-  - {fileID: 3221643307286643827, guid: 2e37cba702d75eb44978873a7ec2df5e, type: 3}
-  - {fileID: 4059584243412510612, guid: 104e3bd04432f8f419e3c05aa250ca9a, type: 3}
-  - {fileID: 5960290034819278786, guid: 6e5a1419943e7c543ad98745e775d06d, type: 3}
-  - {fileID: 5075162507344508148, guid: 05f8430f354edfb41848af3548f36b64, type: 3}
-  - {fileID: 1719437579570617298, guid: 6642320db9fcfa948929da0f858eccdf, type: 3}
-  - {fileID: 8382064540569233815, guid: 8b7bc3dd48453144a9e89e96c1132329, type: 3}
+  - {fileID: 8350242699552755075, guid: 2e37cba702d75eb44978873a7ec2df5e, type: 3}
+  - {fileID: 782031058889110798, guid: 104e3bd04432f8f419e3c05aa250ca9a, type: 3}
+  - {fileID: 6944212963656952193, guid: 6e5a1419943e7c543ad98745e775d06d, type: 3}
+  - {fileID: 2505862971625693168, guid: 05f8430f354edfb41848af3548f36b64, type: 3}
+  - {fileID: 445129543895635999, guid: 6642320db9fcfa948929da0f858eccdf, type: 3}
+  - {fileID: 4600611117750690782, guid: 8b7bc3dd48453144a9e89e96c1132329, type: 3}
   chunkLength: 40
   chunksAhead: 5
   chunksBehind: 1
   opening: 02000000030000000000000001000000i
   originShiftChunks: 25
+  detailUntil:
+  - 56
+  - 94

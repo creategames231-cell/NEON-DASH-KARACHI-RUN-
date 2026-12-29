@@ -31,6 +31,24 @@ namespace NeonDash.EditorTools
             return $"{report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB, {report.summary.totalTime.TotalSeconds:F0} s";
         }
 
+        /// <summary>APK for installing straight on a phone. Signed with the debug key; a store release needs its own key.</summary>
+        [MenuItem("Neon Dash/Build Android APK")]
+        public static string BuildAndroid()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android)) return "Android Build Support is not installed. Add it in Unity Hub: Installs > 6000.7.1f1 > Add modules > Android.";
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+            PlayerSettings.SetApplicationIdentifier(android, "com.neondash.karachirun");
+            PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            EditorUserBuildSettings.buildAppBundle = false;
+            Directory.CreateDirectory("Builds/Android");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = EditorBuildSettings.scenes.Where(x => x.enabled).Select(x => x.path).ToArray(), locationPathName = "Builds/Android/NeonDash.apk",
+                target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, options = BuildOptions.None
+            });
+            return $"{report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB, {report.summary.totalTime.TotalSeconds:F0} s";
+        }
+
         [MenuItem("Neon Dash/Build Everything")]
         public static string BuildAll()
         {

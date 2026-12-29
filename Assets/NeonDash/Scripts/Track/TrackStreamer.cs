@@ -25,6 +25,8 @@ namespace NeonDash
         public int OriginShifts { get; private set; }
         public float FrontZ => nextZ;
 
+        readonly Dictionary<Transform, MeshRenderer> renderers = new Dictionary<Transform, MeshRenderer>();
+
         void Awake()
         {
             random = seed == 0 ? new System.Random() : new System.Random(seed);
@@ -61,6 +63,20 @@ namespace NeonDash
             float keepFrom = player.position.z - settings.chunksBehind * settings.chunkLength;
             while (live.Count > 0 && live.Peek().t.position.z + settings.chunkLength < keepFrom) Release(live.Dequeue());
             Fill();
+            Detail();
+        }
+
+        /// <summary>Streets further away are drawn with fewer triangles.</summary>
+        void Detail()
+        {
+            if (settings.detailUntil.Length == 0) return;
+            float reach = GraphicsLevel.Current == 2 ? 1f : GraphicsLevel.Current == 1 ? 0.75f : 0.5f;
+            foreach (var p in live)
+            {
+                float ahead = p.t.position.z - player.position.z; short level = 0;
+                foreach (float until in settings.detailUntil) if (ahead > until * reach) level++;
+                var r = renderers[p.t]; if (r != null && r.forceMeshLod != level) r.forceMeshLod = level;
+            }
         }
 
         void Fill()
@@ -86,6 +102,7 @@ namespace NeonDash
             Created++;
             var go = Instantiate(settings.chunks[kind], transform);
             go.SetActive(false);
+            renderers[go.transform] = go.GetComponent<MeshRenderer>();
             return go.transform;
         }
 

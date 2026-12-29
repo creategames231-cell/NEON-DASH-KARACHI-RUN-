@@ -44,10 +44,11 @@ namespace NeonDash
             Vector3 up = Vector3.ProjectOnPlane(spine.position - (thighL.position + thighR.position) * 0.5f, right).normalized, fwd = Vector3.Cross(right, up);
             float Pitch(Transform thigh, Transform knee) { Vector3 d = knee.position - thigh.position; return Mathf.Atan2(Vector3.Dot(d, fwd), Vector3.Dot(d, -up)) * Mathf.Rad2Deg; }
             float l = Pitch(thighL, kneeL), r = Pitch(thighR, kneeR), flutter = Mathf.Sin(Time.time * 19f) * 3.5f * Wind;
-            Swing(0, Mathf.Max(l, r * 0.55f, -4f) * 0.93f - 5f * Wind, dt, flutter, right);
-            Swing(1, Mathf.Max(r, l * 0.55f, -4f) * 0.93f - 5f * Wind, dt, -flutter, right);
-            Swing(2, Mathf.Min(l, r * 0.55f, 4f) * 1.05f - 13f * Wind, dt, -flutter * 1.6f, right);
-            Swing(3, Mathf.Min(r, l * 0.55f, 4f) * 1.05f - 13f * Wind, dt, flutter * 1.6f, right);
+            // Nested: Max and Min with three values allocate an array on every call.
+            Swing(0, Mathf.Max(Mathf.Max(l, r * 0.55f), -4f) * 0.93f - 5f * Wind, dt, flutter, right);
+            Swing(1, Mathf.Max(Mathf.Max(r, l * 0.55f), -4f) * 0.93f - 5f * Wind, dt, -flutter, right);
+            Swing(2, Mathf.Min(Mathf.Min(l, r * 0.55f), 4f) * 1.05f - 13f * Wind, dt, -flutter * 1.6f, right);
+            Swing(3, Mathf.Min(Mathf.Min(r, l * 0.55f), 4f) * 1.05f - 13f * Wind, dt, flutter * 1.6f, right);
         }
 
         void Swing(int i, float target, float dt, float flutter, Vector3 axis)

@@ -83,4 +83,34 @@ public static class Features
         await Size(720, 1560); var g = F<GameFlow>(); Fresh(0); g.GoToMenu(); await Wait(1.5f); g.Play(); var cam = Camera.main; string r = "hero on screen: ";
         for (int i = 0; i < 12; i++) { var v = cam.WorldToViewportPoint(F<RunnerMotor>().transform.position + Vector3.up); r += $"({v.x:F2},{v.y:F2}) "; await Wait(0.1f); } return r;
     }
+
+    // Frame times over a real stretch of running, with what happened on the slow frames.
+    public static async Task<string> Spikes()
+    {
+        await Size(1280, 720); var o = F<ObstacleField>(); var st = F<TrackStreamer>(); o.Invulnerable = true; await Go(); await Wait(1f); var t = new List<float>(); string slow = ""; int last = Time.frameCount, gc = System.GC.CollectionCount(0), obst = o.LiveCount, live = st.LiveCount, sh = st.OriginShifts; float t0 = Time.realtimeSinceStartup;
+        while (Time.realtimeSinceStartup - t0 < 25f)
+        {
+            await Task.Yield(); if (Time.frameCount == last) continue; last = Time.frameCount; float ms = Time.unscaledDeltaTime * 1000f; t.Add(ms);
+            int g = System.GC.CollectionCount(0), a = o.LiveCount, l = st.LiveCount, z = st.OriginShifts; if (ms > 40f && slow.Length < 500) slow += $"{ms:F0}ms gc{g - gc} obst{a - obst} chunk{l - live} shift{z - sh}; "; gc = g; obst = a; live = l; sh = z;
+        }
+        t.Sort(); return $"{t.Count} frames, median {t[t.Count / 2]:F1} ms, p95 {t[(int)(t.Count * 0.95f)]:F1}, p99 {t[(int)(t.Count * 0.99f)]:F1}, worst {t[^1]:F0}; slow: {slow}; tris {UnityEditor.UnityStats.triangles / 1000}k batches {UnityEditor.UnityStats.drawCalls} setpass {UnityEditor.UnityStats.setPassCalls}";
+    }
+
+    public static async Task<string> Detail()
+    {
+        await Size(1600, 900); var o = F<ObstacleField>(); o.Invulnerable = true; await Go(); await Wait(2f); var a = Object.FindObjectsByType<MeshRenderer>().Where(x => x.name.StartsWith("Karachi_")).OrderBy(x => x.transform.position.z).ToArray(); string r = string.Join(" ", a.Select(x => $"{x.transform.position.z - F<RunnerMotor>().transform.position.z:F0}m:L{x.forceMeshLod}"));
+        F<GameFlow>().TogglePause(); GameObject.Find("Card Screen").SetActive(false); await Wait(0.3f); r += $"; hero LODs {string.Join("", F<HeroAnimator>().GetComponentsInChildren<SkinnedMeshRenderer>().Select(x => x.sharedMesh.lodCount + "@" + x.forceMeshLod + " "))}; tris {UnityEditor.UnityStats.triangles / 1000}k"; await Shot("lod_on"); F<TrackStreamer>().enabled = false; foreach (var x in a) x.forceMeshLod = 0; await Wait(0.3f); r += $", without {UnityEditor.UnityStats.triangles / 1000}k"; await Shot("lod_off"); F<TrackStreamer>().enabled = true; F<GameFlow>().TogglePause(); return r;
+    }
+
+    // Which component makes garbage: switch each type off for a moment and see what changes.
+    public static async Task<string> Garbage()
+    {
+        var o = F<ObstacleField>(); o.Invulnerable = true; await Go(); await Wait(2f);
+        using var rec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame", 60);
+        async Task<double> Avg() { int f0 = Time.frameCount; while (Time.frameCount < f0 + 62) await Task.Yield(); var v = new List<long>(); for (int i = 0; i < rec.Count; i++) v.Add(rec.GetSample(i).Value); v.Sort(); return v[v.Count / 2]; }
+        string r = $"all {await Avg()}; ";
+        foreach (var g in Object.FindObjectsByType<Behaviour>().Where(b => !(b is Camera) && !(b is Light) && !(b is AudioListener)).GroupBy(b => b.GetType()).ToArray())
+        { var on = g.Where(b => b.enabled).ToArray(); if (on.Length == 0) continue; foreach (var b in on) b.enabled = false; r += $"-{g.Key.Name}({on.Length}) {await Avg()}; "; foreach (var b in on) if (b != null) b.enabled = true; if (F<GameFlow>().State != GameState.Running) await Go(); }
+        return r;
+    }
 }

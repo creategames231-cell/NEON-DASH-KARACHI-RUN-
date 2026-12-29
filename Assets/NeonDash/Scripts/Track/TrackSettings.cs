@@ -12,5 +12,6 @@ namespace NeonDash
         [Min(1)] public int chunksBehind = 1;
         [Tooltip("Chunk numbers every run starts with. Empty: random from the start.")] public int[] opening = new int[0];
         [Tooltip("World is moved back to zero after this many chunks, to keep float precision.")] [Min(4)] public int originShiftChunks = 25;
+        [Tooltip("Distance to a chunk at which it drops to the next Mesh LOD. Needs meshes with LODs.")] public float[] detailUntil = new float[0];
     }
 }

@@ -128,9 +128,10 @@ namespace NeonDash.EditorTools
         {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var imp = (ModelImporter)AssetImporter.GetAtPath(path);
-            if (imp.animationType != ModelImporterAnimationType.Human || !imp.isReadable)
+            bool detail = path.EndsWith("ND_Hero.fbx");      // only he is ever seen close up and drawn on his own
+            if (imp.animationType != ModelImporterAnimationType.Human || !imp.isReadable || imp.generateMeshLods != detail)
             {
-                imp.bakeAxisConversion = true; imp.isReadable = true; imp.importAnimation = false; imp.importCameras = imp.importLights = imp.importBlendShapes = false;
+                imp.generateMeshLods = detail; imp.maximumMeshLod = detail ? 2 : -1; imp.bakeAxisConversion = true; imp.isReadable = true; imp.importAnimation = false; imp.importCameras = imp.importLights = imp.importBlendShapes = false;
                 imp.animationType = ModelImporterAnimationType.Human; imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 imp.SaveAndReimport();
             }
@@ -391,7 +392,7 @@ namespace NeonDash.EditorTools
                 if (s[0].StartsWith("B_Colonial") || s[0].StartsWith("B_FlatsC")) { Person("Idle_Talking_Loop", side * 7.5f, z + 3.4f, 20f * side); Person("Idle_Talking_Loop", side * 7.55f, z + 4.3f, 180f + 15f * side); }
                 if (s[0].StartsWith("B_Plaza")) Person("Idle_Loop", side * 7.6f, z + 11.5f, inwards);
             }
-            var mesh = Merge(parts, mats, place, out var used);
+            var mesh = Merge(parts, mats, place, out var used); MeshLodUtility.GenerateMeshLods(mesh, 3);
             string name = $"Karachi_{index + 1:00}";
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.GetComponent<MeshFilter>().sharedMesh = Store(mesh, name);
@@ -457,7 +458,7 @@ namespace NeonDash.EditorTools
         {
             var config = Asset(Data + "RunnerConfig.asset", ScriptableObject.CreateInstance<RunnerConfig>);
             var track = Asset(Data + "Track_Karachi.asset", ScriptableObject.CreateInstance<TrackSettings>);
-            track.chunks = chunks; track.chunkLength = ChunkLength; track.chunksAhead = 5; track.opening = Opening; EditorUtility.SetDirty(track);
+            track.chunks = chunks; track.chunkLength = ChunkLength; track.chunksAhead = 5; track.detailUntil = new[] { 56f, 94f }; track.opening = Opening; EditorUtility.SetDirty(track);
 
             PaintSky();
             var sky = Asset(Mats + "KarachiSky.mat", () => new Material(Shader.Find("Skybox/Panoramic"))); sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + "KarachiSky.png")); EditorUtility.SetDirty(sky);
@@ -498,6 +499,7 @@ namespace NeonDash.EditorTools
             // Karachi is the game now; the neon city stays in the build as a second environment.
             EditorBuildSettings.scenes = new[] { ScenePath, NeonCityBuilder.ScenePath }.Where(File.Exists).Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
             Pipeline();
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NeonDash/Art/UI/app_icon.png") }, IconKind.Any);
             foreach (var path in new[] { "Assets/Settings/PC_RPAsset.asset", "Assets/Settings/Mobile_RPAsset.asset" })
             {
                 var a = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path); a.shadowDistance = 42f; a.supportsCameraDepthTexture = a.supportsCameraOpaqueTexture = false;     // nothing here reads them

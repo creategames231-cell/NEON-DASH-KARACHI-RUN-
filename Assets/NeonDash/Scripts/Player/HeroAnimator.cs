@@ -15,11 +15,12 @@ namespace NeonDash
         [SerializeField] float leanAngle = 13f, turnAngle = 16f;
 
         Animator animator;
+        SkinnedMeshRenderer[] skins; short detail = -1;
         Kameez kameez;
         int playing;
         float lean;
 
-        void Awake() { animator = GetComponent<Animator>(); kameez = GetComponent<Kameez>(); }
+        void Awake() { animator = GetComponent<Animator>(); kameez = GetComponent<Kameez>(); skins = GetComponentsInChildren<SkinnedMeshRenderer>(true); }
         void OnEnable() => flow.Restarted += ResetPose;
         void OnDisable() => flow.Restarted -= ResetPose;
         void ResetPose() { playing = 0; lean = 0f; }
@@ -33,6 +34,9 @@ namespace NeonDash
 
         void Update()
         {
+            // Full detail for the close view in the menu, less when seen from behind on the run. The clothes stay whole: simplified cloth lets the body through.
+            short want = (short)(flow.State == GameState.Menu ? 0 : 1);
+            if (want != detail) { detail = want; foreach (var s in skins) if (s.sharedMesh.lodCount > 1) s.forceMeshLod = s.name.Contains("Clothes") ? (short)0 : want; }
             var phase = motor.Vertical.Phase;
             if (flow.State == GameState.GameOver) Play(Crash, 0.08f);
             else if (flow.State == GameState.Menu) Play(Stand, 0.25f);
