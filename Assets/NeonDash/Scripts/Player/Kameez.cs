@@ -10,7 +10,7 @@ namespace NeonDash
         struct Panel { public Transform upper, lower; public Quaternion upperRest, lowerRest; public float angle, velocity; }
 
         readonly Panel[] panels = new Panel[4];     // front left, front right, back left, back right
-        Transform spine, thighL, thighR;
+        Transform spine, thighL, thighR, kneeL, kneeR;
 
         /// <summary>0 still air, 1 running flat out.</summary>
         public float Wind { get; set; }
@@ -22,6 +22,7 @@ namespace NeonDash
             var a = GetComponent<Animator>();
             spine = a.GetBoneTransform(HumanBodyBones.Spine);
             thighL = a.GetBoneTransform(HumanBodyBones.LeftUpperLeg); thighR = a.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            kneeL = a.GetBoneTransform(HumanBodyBones.LeftLowerLeg); kneeR = a.GetBoneTransform(HumanBodyBones.RightLowerLeg);
             var hips = a.GetBoneTransform(HumanBodyBones.Hips);
             string[] names = { "SkirtFL", "SkirtFR", "SkirtBL", "SkirtBR" };
             for (int i = 0; i < 4; i++)
@@ -41,8 +42,8 @@ namespace NeonDash
             Vector3 right = (thighR.position - thighL.position).normalized;
             // Pelvis up comes from the spine, so this also holds upside down in a roll.
             Vector3 up = Vector3.ProjectOnPlane(spine.position - (thighL.position + thighR.position) * 0.5f, right).normalized, fwd = Vector3.Cross(right, up);
-            float Pitch(Transform thigh) { Vector3 d = thigh.GetChild(0).position - thigh.position; return Mathf.Atan2(Vector3.Dot(d, fwd), Vector3.Dot(d, -up)) * Mathf.Rad2Deg; }
-            float l = Pitch(thighL), r = Pitch(thighR), flutter = Mathf.Sin(Time.time * 19f) * 3.5f * Wind;
+            float Pitch(Transform thigh, Transform knee) { Vector3 d = knee.position - thigh.position; return Mathf.Atan2(Vector3.Dot(d, fwd), Vector3.Dot(d, -up)) * Mathf.Rad2Deg; }
+            float l = Pitch(thighL, kneeL), r = Pitch(thighR, kneeR), flutter = Mathf.Sin(Time.time * 19f) * 3.5f * Wind;
             Swing(0, Mathf.Max(l, r * 0.55f, -4f) * 0.93f - 5f * Wind, dt, flutter, right);
             Swing(1, Mathf.Max(r, l * 0.55f, -4f) * 0.93f - 5f * Wind, dt, -flutter, right);
             Swing(2, Mathf.Min(l, r * 0.55f, 4f) * 1.05f - 13f * Wind, dt, -flutter * 1.6f, right);

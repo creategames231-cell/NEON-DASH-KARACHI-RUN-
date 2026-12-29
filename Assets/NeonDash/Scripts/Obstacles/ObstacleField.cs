@@ -10,6 +10,7 @@ namespace NeonDash
         [SerializeField] ObstacleSet set;
         [SerializeField] RunnerMotor runner;
         [SerializeField] GameFlow flow;
+        [SerializeField, Tooltip("Optional: receives the coins and power-ups planned around the obstacles.")] PickupField pickups;
         [SerializeField, Tooltip("0 gives different obstacles every run.")] int seed;
         [SerializeField, Tooltip("Runner's half width. Smaller than he looks, so near misses count as misses.")] float runnerHalfWidth = 0.24f, runnerHalfLength = 0.2f, forgiveness = 0.12f;
 
@@ -22,6 +23,16 @@ namespace NeonDash
         readonly List<GameObject> prefabs = new List<GameObject>();
         int[] firstPool;
         ObstaclePlanner planner;
+        PickupPlanner pickupPlanner;
+        readonly List<PickupSpawn> found = new List<PickupSpawn>();
+        struct Flying { public Transform t; public int pool; public Vector3 velocity, spin; public float left; }
+        readonly List<Flying> flying = new List<Flying>();
+
+        /// <summary>Asked when the runner touches something. True: it is knocked away and the run goes on.</summary>
+        public System.Func<bool> Absorb { get; set; }
+        public event System.Action<Vector3> Knocked;
+        /// <summary>The closest rickshaw driving on this side, for its engine sound. Null when there is none.</summary>
+        public Transform NearestMoving { get; private set; }
 
         public int LiveCount => live.Count;
         public int Created { get; private set; }
@@ -51,8 +62,10 @@ namespace NeonDash
         void Begin()
         {
             foreach (var o in live) Release(o);
-            live.Clear(); waiting.Clear(); HitBy = null;
-            planner = new ObstaclePlanner(set, seed != 0 ? seed : System.Environment.TickCount);
+            foreach (var f in flying) { f.t.gameObject.SetActive(false); pools[f.pool].Push(f.t); }
+            live.Clear(); flying.Clear(); waiting.Clear(); HitBy = null;
+            int s = seed != 0 ? seed : System.Environment.TickCount;
+            planner = new ObstaclePlanner(set, s); pickupPlanner = new PickupPlanner(set, runner.Config, s + 1);
         }
 
         void Update()
@@ -60,12 +73,17 @@ namespace NeonDash
             float d = runner.Distance, z = runner.transform.position.z;
             while (planner.Cursor < d + set.visibleRange)
             {
-                planner.NextRow(runner.Config.SpeedAt(planner.Cursor), row);
-                foreach (var s in row) waiting.Enqueue(s);
+                float speed = runner.Config.SpeedAt(planner.Cursor), before = planner.Cursor;
+                planner.NextRow(speed, row);
+                float start = planner.Cursor;
+                foreach (var s in row) { waiting.Enqueue(s); start = Mathf.Min(start, s.at - set.types[s.type].halfLength); }
+                if (pickups != null) { pickupPlanner.AfterRow(planner, row, start, speed, found); pickups.Add(found); }
             }
             while (waiting.Count > 0 && waiting.Peek().at < d + set.visibleRange) Show(waiting.Dequeue(), d);
 
             float feet = runner.Vertical.Y, head = runner.Top, x = runner.Lanes.X, width = runner.Config.laneWidth;
+            MoveFlying(z, d);
+            NearestMoving = null; float nearest = 60f;
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 var o = live[i];
@@ -77,15 +95,37 @@ namespace NeonDash
                 o.t.SetPositionAndRotation(new Vector3(ox, moving ? Mathf.Abs(Mathf.Sin(Time.time * 31f + i)) * 0.012f : 0f, z + gap),
                     Quaternion.Euler(0f, o.spawn.drift > 0f ? 180f - turn : turn, moving ? Mathf.Sin(Time.time * 23f + i) * 0.35f - turn * 0.12f : 0f));
 
+                if (moving && Mathf.Abs(gap) < nearest) { nearest = Mathf.Abs(gap); NearestMoving = o.t; }
+
                 // Swept along the track, so a slow frame cannot jump over a thin obstacle.
                 float reach = type.halfLength + runnerHalfLength, near = Mathf.Min(gap, o.lastGap), far = Mathf.Max(gap, o.lastGap);
                 o.lastGap = gap; live[i] = o;
                 if (flow.State != GameState.Running || Invulnerable) continue;
                 if (near < reach && far > -reach && Mathf.Abs(ox - x) < type.halfWidth + runnerHalfWidth && feet < type.top - forgiveness && head > type.bottom + forgiveness)
                 {
+                    if (Absorb != null && Absorb())
+                    {
+                        float side = ox - x >= 0f ? 1f : -1f; if (Mathf.Abs(ox - x) < 0.1f && i % 2 == 0) side = -1f;
+                        flying.Add(new Flying { t = o.t, pool = o.pool, left = 1.1f, velocity = new Vector3(side * 7f, 8f, runner.Speed + 9f), spin = new Vector3(260f, 90f * side, -200f * side) });
+                        live.RemoveAt(i); Knocked?.Invoke(o.t.position); continue;
+                    }
                     HitBy = type.name;
                     flow.Crash();
                 }
+            }
+        }
+
+        float lastZ, lastD;
+        void MoveFlying(float z, float d)
+        {
+            float shift = (z - lastZ) - (d - lastD); lastZ = z; lastD = d;      // the world jumps back when the origin is moved
+            for (int i = flying.Count - 1; i >= 0; i--)
+            {
+                var f = flying[i]; float dt = Time.deltaTime;
+                if ((f.left -= dt) <= 0f) { f.t.gameObject.SetActive(false); pools[f.pool].Push(f.t); flying.RemoveAt(i); continue; }
+                f.velocity += Vector3.down * (20f * dt);
+                f.t.position += f.velocity * dt + Vector3.forward * (Mathf.Abs(shift) > 1f ? shift : 0f); f.t.Rotate(f.spin * dt, Space.World);
+                flying[i] = f;
             }
         }
 

@@ -8,7 +8,7 @@ namespace NeonDash
     {
         static readonly int Pace = Animator.StringToHash("Pace"), Rate = Animator.StringToHash("Rate");
         static readonly int Idle = Animator.StringToHash("Idle"), Run = Animator.StringToHash("Run"), Jump = Animator.StringToHash("Jump"),
-            Slide = Animator.StringToHash("Slide"), Crash = Animator.StringToHash("Crash");
+            Slide = Animator.StringToHash("Slide"), Crash = Animator.StringToHash("Crash"), Stand = Animator.StringToHash("Stand"), Fly = Animator.StringToHash("Fly");
 
         [SerializeField] RunnerMotor motor;
         [SerializeField] GameFlow flow;
@@ -35,6 +35,8 @@ namespace NeonDash
         {
             var phase = motor.Vertical.Phase;
             if (flow.State == GameState.GameOver) Play(Crash, 0.08f);
+            else if (flow.State == GameState.Menu) Play(Stand, 0.25f);
+            else if (phase == VerticalPhase.Fly) Play(Fly, 0.25f);
             else if (motor.Speed < 0.3f) Play(Idle, 0.15f);
             else if (phase == VerticalPhase.Slide) Play(Slide, 0.09f);
             else if (phase == VerticalPhase.Air) Play(Jump, 0.09f);

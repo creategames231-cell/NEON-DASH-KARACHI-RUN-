@@ -4,21 +4,17 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
-using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.UI;
 using static NeonDash.EditorTools.NeonCityBuilder;
 
 namespace NeonDash.EditorTools
 {
     /// <summary>Builds the Karachi level from the Blender kit, the hero and the animation library: materials, people, street chunks,
     /// obstacles, HUD and the Karachi scene. Safe to run again; hand-tuned values in Data/ survive.</summary>
-    public static class KarachiBuilder
+    public static partial class KarachiBuilder
     {
         const string Root = "Assets/NeonDash/", Art = Root + "Art/Karachi/", Tex = Art + "Textures/", Mats = Art + "Materials/", Hero = Root + "Art/Characters/Hero/",
             Anims = Root + "Art/Characters/Animations/", Out = Root + "Prefabs/Karachi/", Data = Root + "Data/";
@@ -37,14 +33,17 @@ namespace NeonDash.EditorTools
             foreach (var d in new[] { Mats, Out, Data, Root + "Scenes" }) Directory.CreateDirectory(d);
             var mats = Materials();
             var clips = Clips();
-            var hero = BuildHero(clips);
+            var catalog = Catalog();
+            var pickupKit = LoadKit(Art + "ND_Pickups.fbx");
+            var things = PowerUps.ToDictionary(n => n, n => Thing(n, pickupKit, mats));
+            var hero = BuildHero(clips, things, catalog);
             var people = new People(clips, mats["K_Paint"]);
             var city = LoadKit(Art + "ND_KarachiCity.fbx");
             var walkers = people.Walkers();
             var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
             var obstacles = BuildObstacles(LoadKit(Art + "ND_KarachiTraffic.fbx"), mats, people);
             people.Dispose();
-            BuildScene(scene, chunks, hero, obstacles);
+            BuildScene(scene, chunks, hero, obstacles, things, catalog, mats);
             AssetDatabase.SaveAssets();
             return $"built {chunks.Length} chunks, {obstacles.types.Length} obstacle types, {ScenePath}";
         }
@@ -169,7 +168,7 @@ namespace NeonDash.EditorTools
             return d;
         }
 
-        static GameObject BuildHero(Dictionary<string, AnimationClip> clips)
+        static GameObject BuildHero(Dictionary<string, AnimationClip> clips, Dictionary<string, GameObject> things, ShopCatalog catalog)
         {
             var mats = HeroMaterials();
             var go = (GameObject)PrefabUtility.InstantiatePrefab(ImportHuman(Hero + "ND_Hero.fbx"));
@@ -191,51 +190,92 @@ namespace NeonDash.EditorTools
                 tree.AddChild(clips["Jog_Fwd_Loop"], -0.6f); tree.AddChild(clips["Sprint_Loop"], 0.25f);
                 run.speedParameterActive = true; run.speedParameter = "Rate";
                 State(sm, "Jump", clips["Jump_Loop"]);
-                State(sm, "Slide", SlideClip());
+                State(sm, "Slide", SlideClip()); State(sm, "Stand", StandClip()); State(sm, "Fly", FlyClip());
                 State(sm, "Crash", clips["Death01"]).speed = 1.6f;
             });
-            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>();
+            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Gear(go, a, things);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, Out + "Hero.prefab");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
         }
 
-        /// <summary>Own clip: he sits back into a street slide, right leg out in front, left leg folded, left hand trailing by the road. The library has only a dive roll.</summary>
-        static AnimationClip SlideClip()
+        /// <summary>Bends the hero's skeleton for the clips the library does not have. Directions are his own right, up and forward.</summary>
+        sealed class Poser
+        {
+            public Animator anim; public Vector3 right, fwd;
+            public Transform B(HumanBodyBones b) => anim.GetBoneTransform(b);
+            Vector3 D(float r, float u, float f) => (right * r + Vector3.up * u + fwd * f).normalized;
+            public void Aim(HumanBodyBones bone, HumanBodyBones child, float r, float u, float f) { var t = B(bone); t.rotation = Quaternion.FromToRotation(B(child).position - t.position, D(r, u, f)) * t.rotation; }
+            /// <summary>Positive tips forward.</summary>
+            public void Turn(HumanBodyBones bone, float degrees) { var t = B(bone); t.rotation = Quaternion.AngleAxis(degrees, right) * t.rotation; }
+            public void Hips(float height) { var h = B(HumanBodyBones.Hips); h.position = new Vector3(h.position.x, height, h.position.z); }
+            public void Leg(bool r, Vector3 thigh, Vector3 shin, Vector3 foot)
+            {
+                HumanBodyBones a = r ? HumanBodyBones.RightUpperLeg : HumanBodyBones.LeftUpperLeg, b = r ? HumanBodyBones.RightLowerLeg : HumanBodyBones.LeftLowerLeg, c = r ? HumanBodyBones.RightFoot : HumanBodyBones.LeftFoot, d = r ? HumanBodyBones.RightToes : HumanBodyBones.LeftToes;
+                Aim(a, b, thigh.x, thigh.y, thigh.z); Aim(b, c, shin.x, shin.y, shin.z); Aim(c, d, foot.x, foot.y, foot.z);
+            }
+            public void Arm(bool r, Vector3 upper, Vector3 lower)
+            {
+                HumanBodyBones a = r ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm, b = r ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm, c = r ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand;
+                Aim(a, b, upper.x, upper.y, upper.z); Aim(b, c, lower.x, lower.y, lower.z);
+            }
+        }
+
+        /// <summary>A looping clip between two poses: pose(p, 0) at both ends, pose(p, 1) in the middle.</summary>
+        static AnimationClip PoseClip(string name, float seconds, Action<Poser, float> pose)
         {
             var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            var a = go.GetComponent<Animator>(); Transform B(HumanBodyBones b) => a.GetBoneTransform(b);
-            using var handler = new HumanPoseHandler(a.avatar, go.transform); var pose = new HumanPose(); handler.GetHumanPose(ref pose);
-            var face = Quaternion.Inverse(Quaternion.Euler(0f, pose.bodyRotation.eulerAngles.y, 0f));
-            Vector3 right = Vector3.ProjectOnPlane(B(HumanBodyBones.RightUpperLeg).position - B(HumanBodyBones.LeftUpperLeg).position, Vector3.up).normalized, fwd = Vector3.Cross(right, Vector3.up);
-            Vector3 D(float r, float u, float f) => (right * r + Vector3.up * u + fwd * f).normalized;
-            void Aim(HumanBodyBones bone, HumanBodyBones child, Vector3 dir) { var t = B(bone); t.rotation = Quaternion.FromToRotation(B(child).position - t.position, dir) * t.rotation; }
-            void Turn(HumanBodyBones bone, float degrees) { var t = B(bone); t.rotation = Quaternion.AngleAxis(degrees, right) * t.rotation; }     // + tips forward
+            var p = new Poser { anim = go.GetComponent<Animator>() };
+            using var handler = new HumanPoseHandler(p.anim.avatar, go.transform); var human = new HumanPose(); handler.GetHumanPose(ref human);
+            var face = Quaternion.Inverse(Quaternion.Euler(0f, human.bodyRotation.eulerAngles.y, 0f));
+            p.right = Vector3.ProjectOnPlane(p.B(HumanBodyBones.RightUpperLeg).position - p.B(HumanBodyBones.LeftUpperLeg).position, Vector3.up).normalized; p.fwd = Vector3.Cross(p.right, Vector3.up);
 
-            var clip = Asset(Out + "Hero_Slide.anim", () => new AnimationClip()); clip.ClearCurves(); clip.frameRate = 30f;
-            var tracks = new Dictionary<string, List<Keyframe>>(); void Key(string name, float time, float value) { if (!tracks.TryGetValue(name, out var l)) tracks[name] = l = new List<Keyframe>(); l.Add(new Keyframe(time, value)); }
-            var hips = B(HumanBodyBones.Hips); var rest = go.GetComponentsInChildren<Transform>().Select(t => (t, t.localPosition, t.localRotation)).ToArray();
+            var clip = Asset(Out + name + ".anim", () => new AnimationClip()); clip.ClearCurves(); clip.frameRate = 30f;
+            var tracks = new Dictionary<string, List<Keyframe>>(); void Key(string track, float time, float value) { if (!tracks.TryGetValue(track, out var l)) tracks[track] = l = new List<Keyframe>(); l.Add(new Keyframe(time, value)); }
+            var rest = go.GetComponentsInChildren<Transform>().Select(t => (t, t.localPosition, t.localRotation)).ToArray();
             for (int i = 0; i <= 2; i++)
             {
-                foreach (var (t, p, r) in rest) { t.localPosition = p; t.localRotation = r; }
-                float s = i == 1 ? 1f : 0f;     // sinks a little in the middle, then back
-                hips.position = new Vector3(hips.position.x, 0.25f - 0.02f * s, hips.position.z);
-                Turn(HumanBodyBones.Hips, -38f - 4f * s); Turn(HumanBodyBones.Spine, 6f); Turn(HumanBodyBones.Chest, 8f); Turn(HumanBodyBones.Neck, 12f); Turn(HumanBodyBones.Head, 12f);
-                Aim(HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, D(0.10f, 0.10f, 1f)); Aim(HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, D(0.02f, -0.36f, 1f)); Aim(HumanBodyBones.RightFoot, HumanBodyBones.RightToes, D(0.1f, 0.75f, 0.7f));
-                Aim(HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, D(-0.42f, 0.42f, 0.8f)); Aim(HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, D(0.30f, -0.95f, -0.25f)); Aim(HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes, D(-0.1f, -0.25f, 1f));
-                Aim(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, D(-0.62f, -0.55f, -0.55f)); Aim(HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, D(-0.35f, -0.85f, -0.10f));
-                Aim(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, D(0.75f, -0.25f + 0.1f * s, 0.45f)); Aim(HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, D(0.15f, 0.45f, 0.9f));
-                handler.GetHumanPose(ref pose);
-                float time = i * 0.4f; Vector3 at = face * pose.bodyPosition; var q = face * pose.bodyRotation;
+                foreach (var (t, lp, lr) in rest) { t.localPosition = lp; t.localRotation = lr; }
+                pose(p, i == 1 ? 1f : 0f); handler.GetHumanPose(ref human);
+                float time = i * seconds * 0.5f; Vector3 at = face * human.bodyPosition; var q = face * human.bodyRotation;
                 Key("RootT.x", time, 0f); Key("RootT.y", time, at.y); Key("RootT.z", time, 0f);
                 Key("RootQ.x", time, q.x); Key("RootQ.y", time, q.y); Key("RootQ.z", time, q.z); Key("RootQ.w", time, q.w);
-                for (int m = 0; m < HumanTrait.MuscleCount; m++) { string n = HumanTrait.MuscleName[m]; if (!n.Contains("Thumb") && !n.Contains("Index") && !n.Contains("Middle") && !n.Contains("Ring") && !n.Contains("Little")) Key(n, time, pose.muscles[m]); }
+                for (int m = 0; m < HumanTrait.MuscleCount; m++) { string n = HumanTrait.MuscleName[m]; if (!n.Contains("Thumb") && !n.Contains("Index") && !n.Contains("Middle") && !n.Contains("Ring") && !n.Contains("Little")) Key(n, time, human.muscles[m]); }
             }
             foreach (var kv in tracks) AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), kv.Key), new AnimationCurve(kv.Value.ToArray()));
             var set = AnimationUtility.GetAnimationClipSettings(clip); set.loopTime = true; set.loopBlendOrientation = set.loopBlendPositionY = set.loopBlendPositionXZ = true; set.keepOriginalOrientation = set.keepOriginalPositionY = set.keepOriginalPositionXZ = true;
             AnimationUtility.SetAnimationClipSettings(clip, set); EditorUtility.SetDirty(clip); UnityEngine.Object.DestroyImmediate(go);
             return clip;
         }
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        /// <summary>He sits back into a street slide, right leg out in front, left leg folded, left hand trailing by the road. The library has only a dive roll.</summary>
+        static AnimationClip SlideClip() => PoseClip("Hero_Slide", 0.8f, (p, s) =>
+        {
+            p.Hips(0.25f - 0.02f * s);     // sinks a little in the middle, then back
+            p.Turn(HumanBodyBones.Hips, -38f - 4f * s); p.Turn(HumanBodyBones.Spine, 6f); p.Turn(HumanBodyBones.Chest, 8f); p.Turn(HumanBodyBones.Neck, 12f); p.Turn(HumanBodyBones.Head, 12f);
+            p.Leg(true, V(0.10f, 0.10f, 1f), V(0.02f, -0.36f, 1f), V(0.1f, 0.75f, 0.7f)); p.Leg(false, V(-0.42f, 0.42f, 0.8f), V(0.30f, -0.95f, -0.25f), V(-0.1f, -0.25f, 1f));
+            p.Arm(false, V(-0.62f, -0.55f, -0.55f), V(-0.35f, -0.85f, -0.10f)); p.Arm(true, V(0.75f, -0.25f + 0.1f * s, 0.45f), V(0.15f, 0.45f, 0.9f));
+        });
+
+        /// <summary>Menu: relaxed, one hand on the hip, breathing.</summary>
+        static AnimationClip StandClip() => PoseClip("Hero_Stand", 3.2f, (p, s) =>
+        {
+            p.Hips(p.B(HumanBodyBones.Hips).position.y - 0.012f - 0.004f * s);
+            p.Turn(HumanBodyBones.Chest, -2f - 2f * s); p.Turn(HumanBodyBones.Neck, 2f + 1.5f * s); p.Turn(HumanBodyBones.Head, 1f);
+            p.Leg(true, V(0.07f, -1f, 0.06f), V(0.03f, -1f, -0.06f), V(0.3f, -0.45f, 1f)); p.Leg(false, V(-0.10f, -1f, 0.02f), V(-0.06f, -1f, -0.05f), V(-0.25f, -0.45f, 1f));
+            p.Arm(false, V(-0.24f, -1f, -0.06f), V(-0.10f, -1f, 0.20f + 0.03f * s)); p.Arm(true, V(0.72f, -0.80f, -0.28f - 0.03f * s), V(-0.72f, -0.42f, 0.42f));
+        });
+
+        /// <summary>Jetpack: leaning into the flight, legs trailing, arms steering.</summary>
+        static AnimationClip FlyClip() => PoseClip("Hero_Fly", 1.4f, (p, s) =>
+        {
+            p.Hips(0.98f + 0.03f * s);
+            p.Turn(HumanBodyBones.Hips, 32f); p.Turn(HumanBodyBones.Spine, -4f); p.Turn(HumanBodyBones.Neck, -12f); p.Turn(HumanBodyBones.Head, -12f);
+            p.Leg(true, V(0.08f, -0.85f, -0.42f + 0.10f * s), V(0.04f, -0.55f, -0.85f), V(0.05f, -0.8f, -0.5f)); p.Leg(false, V(-0.08f, -0.95f, -0.15f - 0.10f * s), V(-0.04f, -0.60f, -0.80f), V(-0.05f, -0.8f, -0.5f));
+            p.Arm(false, V(-0.85f, -0.45f + 0.08f * s, 0.05f), V(-0.60f, -0.35f, 0.70f)); p.Arm(true, V(0.85f, -0.45f + 0.08f * s, 0.05f), V(0.60f, -0.35f, 0.70f));
+        });
 
         static AnimatorState State(AnimatorStateMachine sm, string name, Motion clip) { var s = sm.AddState(name); s.motion = clip; return s; }
 
@@ -407,12 +447,13 @@ namespace NeonDash.EditorTools
                 T("Water cans", new[] { Make("WaterCans") }, PassBy.Jump, Motions.Parked, 1.0f, 0.25f, 0f, 0.8f, 1.1f, 0f),
                 T("Fruit crates", new[] { Make("Crates") }, PassBy.Jump, Motions.Parked, 1.05f, 0.32f, 0f, 0.65f, 1.1f, 120f),
             };
+            if (set.patterns.Length == 0) set.patterns = Patterns();     // hand-made changes survive a rebuild
             EditorUtility.SetDirty(set);
             return set;
         }
 
         // ------------------------------------------------------------ scene
-        static void BuildScene(UnityEngine.SceneManagement.Scene scene, GameObject[] chunks, GameObject heroPrefab, ObstacleSet obstacles)
+        static void BuildScene(UnityEngine.SceneManagement.Scene scene, GameObject[] chunks, GameObject heroPrefab, ObstacleSet obstacles, Dictionary<string, GameObject> things, ShopCatalog catalog, Dictionary<string, Material> mats)
         {
             var config = Asset(Data + "RunnerConfig.asset", ScriptableObject.CreateInstance<RunnerConfig>);
             var track = Asset(Data + "Track_Karachi.asset", ScriptableObject.CreateInstance<TrackSettings>);
@@ -425,11 +466,12 @@ namespace NeonDash.EditorTools
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 45f; RenderSettings.fogEndDistance = 205f;
 
             var systems = new GameObject("Systems");
-            var input = systems.AddComponent<RunnerInput>(); var flow = systems.AddComponent<GameFlow>(); Wire(flow, ("input", input));
+            var input = systems.AddComponent<RunnerInput>(); var flow = systems.AddComponent<GameFlow>(); Wire(flow, ("input", input)); SetBool(flow, "menuFirst", true);
             var player = new GameObject("Runner"); var motor = player.AddComponent<RunnerMotor>(); Wire(motor, ("config", config), ("input", input), ("flow", flow));
             var hero = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab, player.transform); Wire(hero.GetComponent<HeroAnimator>(), ("motor", motor), ("flow", flow));
             Wire(new GameObject("Track").AddComponent<TrackStreamer>(), ("settings", track), ("player", player.transform), ("flow", flow));
-            Wire(new GameObject("Obstacles").AddComponent<ObstacleField>(), ("set", obstacles), ("runner", motor), ("flow", flow));
+            var field = new GameObject("Obstacles").AddComponent<ObstacleField>(); var pickups = new GameObject("Pickups").AddComponent<PickupField>();
+            Wire(field, ("set", obstacles), ("runner", motor), ("flow", flow), ("pickups", pickups));
 
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.color = Sun; sun.intensity = 1.55f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.75f;
             sun.transform.rotation = Quaternion.Euler(44f, 38f, 0f); RenderSettings.sun = sun;
@@ -437,13 +479,22 @@ namespace NeonDash.EditorTools
             var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.nearClipPlane = 0.2f; cam.farClipPlane = 260f; cam.allowHDR = true;
             var extra = cam.GetUniversalAdditionalCameraData(); extra.renderPostProcessing = true; extra.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-            var chase = cam.gameObject.AddComponent<RunnerCamera>(); Wire(chase, ("target", motor));
+            var chase = cam.gameObject.AddComponent<RunnerCamera>(); Wire(chase, ("target", motor), ("flow", flow));
             var so = new SerializedObject(chase); so.FindProperty("offset").vector3Value = new Vector3(0f, 2.85f, -4.35f); so.ApplyModifiedPropertiesWithoutUndo();     // closer than the neon city: the hero is the star
             cam.transform.SetPositionAndRotation(new Vector3(0f, 3.15f, -5.2f), Quaternion.Euler(8.4f, 0f, 0f));
 
             var volume = new GameObject("Post").AddComponent<Volume>(); volume.isGlobal = true; volume.sharedProfile = Post();
-            BuildHud(flow, motor);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            var powers = player.AddComponent<RunnerPowers>(); var score = systems.AddComponent<RunScore>(); var sound = new GameObject("Audio").AddComponent<AudioDirector>();
+            var parts = hero.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.name);
+            GameObject Part(string n) => parts.First(p => p.Value == n).Key.gameObject;
+            Wire(powers, ("motor", motor), ("flow", flow), ("obstacles", field), ("pickups", pickups), ("catalog", catalog), ("shield", Part("WornShield")), ("jetpack", Part("WornJetpack")), ("magnet", Part("WornMagnet")), ("flames", Part("Flames").GetComponent<ParticleSystem>()), ("wind", Wind(player.transform)));
+            Wire(pickups, ("runner", motor), ("flow", flow), ("powers", powers), ("coinMesh", things["Coin"].GetComponent<MeshFilter>().sharedMesh), ("coinMaterial", mats["K_Gloss"]), ("sparkle", Sparkle(pickups.transform)));
+            WireAll(pickups, "powerPrefabs", PowerUps.Skip(1).Select(n => things[n]));
+            Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers));
+            Wire(systems.AddComponent<GraphicsLevel>(), ("view", cam), ("sun", sun));
+            Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers));
+            BuildUi(flow, motor, score, powers, sound, catalog, hero.GetComponent<OutfitView>());
+            Canvas.ForceUpdateCanvases(); EditorSceneManager.SaveScene(scene, ScenePath);
             // Karachi is the game now; the neon city stays in the build as a second environment.
             EditorBuildSettings.scenes = new[] { ScenePath, NeonCityBuilder.ScenePath }.Where(File.Exists).Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
             Pipeline();
@@ -488,60 +539,6 @@ namespace NeonDash.EditorTools
                 AssetDatabase.ImportAsset(path);
                 var imp = (TextureImporter)AssetImporter.GetAtPath(path); imp.mipmapEnabled = false; imp.wrapMode = TextureWrapMode.Repeat; imp.wrapModeV = TextureWrapMode.Clamp; imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.SaveAndReimport();
             }
-        }
-
-        // ------------------------------------------------------------ HUD
-        static void BuildHud(GameFlow flow, RunnerMotor motor)
-        {
-            var root = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var sc = root.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1080, 1080); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var hud = root.AddComponent<RunHud>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); var round = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            Color ink = Hex(0x10231A), green = Hex(0x0F6B3F), gold = Hex(0xFFD23A);
-
-            RectTransform Rect(string n, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size)
-            {
-                var r = new GameObject(n, typeof(RectTransform)).GetComponent<RectTransform>(); r.SetParent(parent, false);
-                r.anchorMin = r.anchorMax = r.pivot = anchor; r.anchoredPosition = pos; r.sizeDelta = size; return r;
-            }
-            Image Box(string n, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color c, float corner = 0.35f)
-            {
-                var i = Rect(n, parent, anchor, pos, size).gameObject.AddComponent<Image>(); i.sprite = round; i.type = Image.Type.Sliced; i.pixelsPerUnitMultiplier = corner; i.color = c; return i;
-            }
-            Text Label(string n, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, int px, Color c, TextAnchor align = TextAnchor.MiddleCenter)
-            {
-                var t = Rect(n, parent, anchor, pos, size).gameObject.AddComponent<Text>(); t.font = font; t.fontStyle = FontStyle.Bold; t.fontSize = px; t.color = c; t.alignment = align; t.text = text; t.raycastTarget = false;
-                t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; return t;
-            }
-            Button Press(string n, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, string text, int px, Color back, Color fore, UnityEngine.Events.UnityAction act)
-            {
-                var b = Box(n, parent, anchor, pos, size, back).gameObject.AddComponent<Button>(); b.navigation = new Navigation { mode = Navigation.Mode.None };
-                Label("Text", b.transform, Vector2.one * 0.5f, Vector2.zero, size, text, px, fore); UnityEventTools.AddPersistentListener(b.onClick, act); return b;
-            }
-            Vector2 tl = new Vector2(0, 1), tr = Vector2.one, mid = Vector2.one * 0.5f, low = new Vector2(0.5f, 0f);
-            var plate = Box("Distance", root.transform, tl, new Vector2(28, -28), new Vector2(290, 116), new Color(ink.r, ink.g, ink.b, 0.78f));
-            var distance = Label("Metres", plate.transform, new Vector2(0.5f, 1f), new Vector2(0, -8), new Vector2(270, 66), "0 m", 54, Color.white);
-            var best = Label("Best", plate.transform, low, new Vector2(0, 10), new Vector2(270, 32), "BEST  0 m", 24, gold);
-            var pause = Press("Pause", root.transform, tr, new Vector2(-28, -28), new Vector2(96, 96), "", 40, new Color(ink.r, ink.g, ink.b, 0.78f), Color.white, hud.Pause);
-            for (int i = -1; i <= 1; i += 2) { var bar = Rect("Bar", pause.transform, mid, new Vector2(i * 13, 0), new Vector2(13, 42)).gameObject.AddComponent<Image>(); bar.raycastTarget = false; }
-
-            var hint = Box("Hint", root.transform, low, new Vector2(0, 60), new Vector2(860, 150), new Color(ink.r, ink.g, ink.b, 0.78f));
-            Label("Title", hint.transform, new Vector2(0.5f, 1f), new Vector2(0, -12), new Vector2(840, 60), "NEON DASH: KARACHI RUN", 46, gold);
-            Label("Keys", hint.transform, low, new Vector2(0, 18), new Vector2(840, 44), "Swipe, or  A / D  lanes    SPACE  jump    S  slide", 28, Color.white);
-
-            var panel = Rect("Panel", root.transform, mid, Vector2.zero, Vector2.zero); panel.anchorMin = Vector2.zero; panel.anchorMax = Vector2.one;
-            panel.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.08f, 0.06f, 0.55f);
-            var card = Box("Card", panel, mid, Vector2.zero, new Vector2(640, 620), Hex(0xFBF6E9), 0.25f);
-            var band = Box("Band", card.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(640, 130), green, 0.25f);
-            var title = Label("Title", band.transform, mid, Vector2.zero, new Vector2(600, 100), "GAME OVER", 62, Color.white);
-            var result = Label("Result", card.transform, new Vector2(0.5f, 1f), new Vector2(0, -160), new Vector2(600, 110), "0 m", 96, ink);
-            var resultBest = Label("Best", card.transform, new Vector2(0.5f, 1f), new Vector2(0, -275), new Vector2(600, 44), "BEST  0 m", 34, Hex(0x8A5A00));
-            Press("Restart", card.transform, low, new Vector2(0, 60), new Vector2(480, 110), "RUN AGAIN", 46, Hex(0xE23A2E), Color.white, hud.Restart);
-            var resume = Press("Resume", card.transform, low, new Vector2(0, 190), new Vector2(480, 100), "RESUME", 42, green, Color.white, hud.Pause);
-            Wire(hud, ("flow", flow), ("runner", motor), ("distance", distance), ("best", best), ("title", title), ("result", result), ("resultBest", resultBest), ("panel", panel.gameObject), ("card", card.rectTransform), ("resumeButton", resume.gameObject), ("hint", hint.gameObject));
-            panel.gameObject.SetActive(false);
-            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
     }
 }

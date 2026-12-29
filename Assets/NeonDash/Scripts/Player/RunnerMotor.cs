@@ -12,6 +12,8 @@ namespace NeonDash
 
         public RunnerConfig Config => config;
         public float Speed { get; private set; }
+        /// <summary>1 normally, more while boosted.</summary>
+        public float SpeedFactor { get; set; } = 1f;
         /// <summary>Metres run. Unaffected by world origin shifts.</summary>
         public float Distance { get; private set; }
         public LaneMover Lanes { get; private set; }
@@ -27,7 +29,7 @@ namespace NeonDash
         {
             Lanes = new LaneMover(config.laneWidth, config.laneChangeTime);
             Vertical = new VerticalMover(config.jumpHeight, config.jumpTime, config.slideTime, config.commandBuffer);
-            Speed = Distance = 0f;
+            Speed = Distance = 0f; SpeedFactor = 1f;
             transform.position = Vector3.zero;
         }
 
@@ -45,7 +47,7 @@ namespace NeonDash
             if (flow.State == GameState.GameOver) { Speed = 0f; Vertical.Tick(Time.deltaTime); Place(0f); return; }
             if (flow.State != GameState.Running) return;
             float dt = Time.deltaTime;
-            Speed = Mathf.MoveTowards(Speed, config.SpeedAt(Distance), config.startSpeed / config.launchTime * dt);
+            Speed = Mathf.MoveTowards(Speed, config.SpeedAt(Distance) * SpeedFactor, config.startSpeed / config.launchTime * dt);
             float step = Speed * dt;
             Distance += step;
             Lanes.Tick(dt);

@@ -53,6 +53,9 @@ namespace NeonDash.Tests
             return s;
         }
 
+        /// <summary>The made-up set above, or the one the game really uses, with its patterns.</summary>
+        static ObstacleSet Set(bool real) => real ? UnityEditor.AssetDatabase.LoadAssetAtPath<ObstacleSet>("Assets/NeonDash/Data/Obstacles_Karachi.asset") : Set();
+
         static List<List<ObstacleSpawn>> Plan(ObstacleSet set, int seed, float metres)
         {
             var c = ScriptableObject.CreateInstance<RunnerConfig>(); var p = new ObstaclePlanner(set, seed); var rows = new List<List<ObstacleSpawn>>();
@@ -60,9 +63,9 @@ namespace NeonDash.Tests
             return rows;
         }
 
-        [Test] public void EveryRowLeavesAWayThrough([Values(1, 2, 3, 4, 5)] int seed)
+        [Test] public void EveryRowLeavesAWayThrough([Values(1, 2, 3, 4, 5)] int seed, [Values] bool real)
         {
-            var set = Set();
+            var set = Set(real);
             foreach (var row in Plan(set, seed, 20000f))
             {
                 int shut = 0, seen = 0;
@@ -75,9 +78,9 @@ namespace NeonDash.Tests
             }
         }
 
-        [Test] public void RowsLeaveTimeToReact([Values(1, 2, 3)] int seed)
+        [Test] public void RowsLeaveTimeToReact([Values(1, 2, 3)] int seed, [Values] bool real)
         {
-            var set = Set(); var c = ScriptableObject.CreateInstance<RunnerConfig>(); float end = set.quietStart;
+            var set = Set(real); var c = ScriptableObject.CreateInstance<RunnerConfig>(); float end = set.quietStart;
             foreach (var row in Plan(set, seed, 20000f))
             {
                 if (row.Count == 0) continue;
@@ -89,9 +92,9 @@ namespace NeonDash.Tests
         }
 
         /// <summary>Replays the street and checks no two visible obstacles ever overlap in front of the runner.</summary>
-        [Test] public void NothingDrivesThroughAnythingElse([Values(1, 2, 3)] int seed)
+        [Test] public void NothingDrivesThroughAnythingElse([Values(1, 2, 3)] int seed, [Values] bool real)
         {
-            var set = Set(); var all = new List<ObstacleSpawn>();
+            var set = Set(real); var all = new List<ObstacleSpawn>();
             foreach (var r in Plan(set, seed, 6000f)) all.AddRange(r);
             int crossings = 0, moving = 0;
             foreach (var s in all) { if (s.motion == Motions.Crossing) crossings++; if (s.motion != Motions.Parked) moving++; }

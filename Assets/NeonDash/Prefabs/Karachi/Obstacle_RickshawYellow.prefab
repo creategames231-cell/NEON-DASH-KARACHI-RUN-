@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1483137396434492410
+--- !u!1 &4233320824493158682
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2465372221809997579}
-  - component: {fileID: 9042558912029018037}
-  - component: {fileID: 5781905896222302244}
+  - component: {fileID: 2787562064281271175}
+  - component: {fileID: 7069315129641244831}
+  - component: {fileID: 1025248428967441024}
   m_Layer: 0
   m_Name: Obstacle_RickshawYellow
   m_TagString: Untagged
@@ -18,13 +18,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2465372221809997579
+--- !u!4 &2787562064281271175
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1483137396434492410}
+  m_GameObject: {fileID: 4233320824493158682}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -33,21 +33,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &9042558912029018037
+--- !u!33 &7069315129641244831
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1483137396434492410}
+  m_GameObject: {fileID: 4233320824493158682}
   m_Mesh: {fileID: 4300000, guid: a31a173bd0af94f4686a089f166d37e8, type: 2}
---- !u!23 &5781905896222302244
+--- !u!23 &1025248428967441024
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1483137396434492410}
+  m_GameObject: {fileID: 4233320824493158682}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

@@ -24,7 +24,7 @@ namespace NeonDash
             void Update()
             {
                 if (Time.realtimeSinceStartup < 4f) return;
-                if (times.Count == 0) { ScreenCapture.CaptureScreenshot(Path.ChangeExtension(path, ".png")); var field = FindAnyObjectByType<ObstacleField>(); if (field != null) field.Invulnerable = true; }
+                if (times.Count == 0) { var flow = FindAnyObjectByType<GameFlow>(); if (flow != null) flow.Play(); ScreenCapture.CaptureScreenshot(Path.ChangeExtension(path, ".png")); var field = FindAnyObjectByType<ObstacleField>(); if (field != null) field.Invulnerable = true; }
                 times.Add(Time.unscaledDeltaTime);
                 if (Time.realtimeSinceStartup < 24f) return;
                 float sum = 0f; foreach (var t in times) sum += t;

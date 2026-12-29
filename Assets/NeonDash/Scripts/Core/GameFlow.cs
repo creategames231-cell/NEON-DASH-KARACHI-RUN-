@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NeonDash
 {
-    public enum GameState { Ready, Running, Paused, GameOver }
+    public enum GameState { Ready, Running, Paused, GameOver, Menu }
 
     /// <summary>Owns the run state. Other systems listen to <see cref="StateChanged"/>.</summary>
     [DefaultExecutionOrder(-100)]
@@ -11,12 +11,15 @@ namespace NeonDash
     {
         [SerializeField] RunnerInput input;
         [SerializeField, Min(0f)] float readyTime = 1.2f;
+        [SerializeField, Tooltip("Wait in the main menu instead of starting at once.")] bool menuFirst;
 
         public GameState State { get; private set; } = GameState.Ready;
         public event Action<GameState> StateChanged;
         /// <summary>Everything that belongs to one run goes back to its start here. No scene reload, so restarting is instant.</summary>
         public event Action Restarted;
         float readyLeft;
+
+        void Awake() { if (menuFirst) State = GameState.Menu; }
 
         void OnEnable() { readyLeft = readyTime; input.PausePressed += TogglePause; }
 
@@ -38,6 +41,11 @@ namespace NeonDash
             Restarted?.Invoke();
             Set(GameState.Ready);
         }
+
+        /// <summary>From the main menu.</summary>
+        public void Play() { if (State == GameState.Menu) { readyLeft = readyTime; Set(GameState.Ready); } }
+
+        public void GoToMenu() { Restarted?.Invoke(); Set(GameState.Menu); }
 
         public void TogglePause()
         {

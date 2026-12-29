@@ -34,15 +34,25 @@ namespace NeonDash
         readonly float[] driveUntil = new float[3];     // a vehicle is still coming down this lane up to here
         readonly float[] usedUntil = new float[3];      // last thing standing or driving in this lane
         float cursor;
+        ObstaclePattern pattern;
+        int step;
+        bool mirrored;
 
         public ObstaclePlanner(ObstacleSet set, int seed) { this.set = set; random = new System.Random(seed); cursor = set.quietStart; }
 
         public float Cursor => cursor;
+        /// <summary>Track distance up to which a vehicle still drives in this lane (0..2).</summary>
+        public float BusyUntil(int lane) => driveUntil[lane];
+        /// <summary>Something else, such as coins, lies in this lane up to here: no vehicle will be sent over it from behind.</summary>
+        public void Reserve(int lane, float until) => usedUntil[lane] = Mathf.Max(usedUntil[lane], until);
+        public string PatternName => pattern?.name;
         float Next() => (float)random.NextDouble();
 
         public void NextRow(float speed, List<ObstacleSpawn> row)
         {
             row.Clear();
+            if (pattern == null && Next() < set.patternShare) StartPattern();
+            if (pattern != null) { PatternRow(speed, row); return; }
             float hard = set.Difficulty(cursor);
             float at = cursor + Mathf.Max(set.minimumGap, speed * Mathf.Lerp(set.easyGap, set.hardGap, hard)) * Mathf.Lerp(1f, 1.25f, Next());
             int open = random.Next(3), blocked = Next() < Mathf.Lerp(0.35f, 0.8f, hard) ? 2 : 1;
@@ -52,26 +62,50 @@ namespace NeonDash
             for (int i = 0; i < 2 && blocked > 0; i++)
             {
                 int lane = (open + 1 + (first + i) % 2) % 3;
-                if (Place(at, lane, speed, false, row, ref half)) blocked--;
+                if (Place(at, lane, speed, Any, row, ref half)) blocked--;
             }
             // The way through is empty, or needs a jump or a slide.
-            if (Next() < Mathf.Lerp(0.25f, 0.6f, hard)) Place(at, open, speed, true, row, ref half);
-            // Long vehicles are met at their near end, so the row starts and ends clear of its neighbours.
+            if (Next() < Mathf.Lerp(0.25f, 0.6f, hard)) Place(at, open, speed, Passable, row, ref half);
+            Finish(at, half, row);
+        }
+
+        /// <summary>Long vehicles are met at their near end, so the row starts and ends clear of its neighbours.</summary>
+        void Finish(float at, float half, List<ObstacleSpawn> row)
+        {
             for (int i = 0; i < row.Count; i++) { var s = row[i]; s.at += half; row[i] = s; }
             cursor = at + 2f * half;
         }
 
-        bool Place(float at, int lane, float speed, bool passable, List<ObstacleSpawn> row, ref float half)
+        void StartPattern()
+        {
+            float total = 0f; foreach (var p in set.patterns) if (cursor >= p.from) total += p.weight;
+            float r = Next() * total; step = 0; mirrored = Next() < 0.5f;
+            foreach (var p in set.patterns) if (cursor >= p.from && p.weight > 0f && (r -= p.weight) <= 0f) { pattern = p; return; }
+        }
+
+        void PatternRow(float speed, List<ObstacleSpawn> row)
+        {
+            float at = cursor + Mathf.Max(set.minimumGap, speed * (step == 0 ? Mathf.Max(pattern.gap, 1.4f) : pattern.gap)), half = 0f;
+            string want = pattern.rows[step];
+            for (int i = 0; i < 3; i++)
+                if (want[i] != '.') Place(at, mirrored ? 2 - i : i, speed, want[i], row, ref half);
+            Finish(at, half, row);
+            if (++step >= pattern.rows.Length) pattern = null;
+        }
+
+        const char Any = '*', Passable = '+';
+
+        bool Place(float at, int lane, float speed, char want, List<ObstacleSpawn> row, ref float half)
         {
             if (at < driveUntil[lane]) return false;
-            int type = Pick(at, passable);
+            int type = Pick(at, want);
             if (type < 0) return false;
             var t = set.types[type];
             float reach = set.visibleRange * set.drive + 8f, end = at + 2f * t.halfLength;
             var s = new ObstacleSpawn { type = type, motion = Motions.Parked, lane = lane - 1, fromLane = lane - 1, at = at };
 
             bool parked = (t.motions & Motions.Parked) != 0;
-            if (!parked || Next() < set.movingShare)
+            if (!parked || want == 'M' || want != 'P' && Next() < set.movingShare)
             {
                 var m = Motion(t.motions, at, lane, reach, row, out int from);
                 if (m == Motions.Parked && !parked) return false;
@@ -102,16 +136,29 @@ namespace NeonDash
             return Motions.Parked;
         }
 
-        int Pick(float at, bool passable)
+        int Pick(float at, char want)
         {
             float total = 0f;
-            foreach (var t in set.types) if (Fits(t, at, passable)) total += t.weight;
+            foreach (var t in set.types) if (Fits(t, at, want)) total += t.weight;
             float r = Next() * total;
             for (int i = 0; i < set.types.Length; i++)
-                if (Fits(set.types[i], at, passable) && (r -= set.types[i].weight) <= 0f) return i;
+                if (Fits(set.types[i], at, want) && (r -= set.types[i].weight) <= 0f) return i;
             return -1;
         }
 
-        static bool Fits(ObstacleType t, float at, bool passable) => at >= t.from && (!passable || t.pass != PassBy.Dodge) && t.weight > 0f;
+        static bool Fits(ObstacleType t, float at, char want)
+        {
+            if (at < t.from || t.weight <= 0f) return false;
+            switch (want)
+            {
+                case Passable: return t.pass != PassBy.Dodge;
+                case 'J': return t.pass == PassBy.Jump;
+                case 'S': return t.pass == PassBy.Slide;
+                case 'D': return t.pass == PassBy.Dodge;
+                case 'M': return t.pass == PassBy.Dodge && t.motions != Motions.Parked;
+                case 'P': return t.pass == PassBy.Dodge && (t.motions & Motions.Parked) != 0;
+                default: return true;
+            }
+        }
     }
 }

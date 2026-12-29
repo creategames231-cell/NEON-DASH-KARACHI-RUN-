@@ -35,14 +35,16 @@ Shader "NeonDash/Street"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
+            #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            struct A { float4 pos : POSITION; half3 n : NORMAL; float2 uv : TEXCOORD0; half4 c : COLOR; };
+            struct A { float4 pos : POSITION; half3 n : NORMAL; float2 uv : TEXCOORD0; half4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 cs : SV_POSITION; float2 uv : TEXCOORD0; float3 ws : TEXCOORD1; half3 n : TEXCOORD2; half4 c : COLOR; half fog : TEXCOORD3; half3 sky : TEXCOORD4; };
 
             V vert(A i)
             {
                 V o;
+                UNITY_SETUP_INSTANCE_ID(i);
                 VertexPositionInputs p = GetVertexPositionInputs(i.pos.xyz);
                 o.cs = p.positionCS; o.ws = p.positionWS;
                 o.n = TransformObjectToWorldNormal(i.n);

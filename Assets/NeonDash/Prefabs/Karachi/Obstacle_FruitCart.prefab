@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1193317686568515309
+--- !u!1 &617488056084962137
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4970264077536177814}
-  - component: {fileID: 2390958723156001436}
-  - component: {fileID: 9061664260584142738}
+  - component: {fileID: 6165846483189863662}
+  - component: {fileID: 6672140684983028483}
+  - component: {fileID: 7310164738425269437}
   m_Layer: 0
   m_Name: Obstacle_FruitCart
   m_TagString: Untagged
@@ -18,13 +18,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4970264077536177814
+--- !u!4 &6165846483189863662
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1193317686568515309}
+  m_GameObject: {fileID: 617488056084962137}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -33,21 +33,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &2390958723156001436
+--- !u!33 &6672140684983028483
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1193317686568515309}
+  m_GameObject: {fileID: 617488056084962137}
   m_Mesh: {fileID: 4300000, guid: 72b8af9ba8df70d4f849b3fffa523a0c, type: 2}
---- !u!23 &9061664260584142738
+--- !u!23 &7310164738425269437
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1193317686568515309}
+  m_GameObject: {fileID: 617488056084962137}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

@@ -21,6 +21,17 @@ namespace NeonDash
         [Tooltip("Metres run before it first appears."), Min(0f)] public float from;
     }
 
+    /// <summary>What a pattern asks for in one lane: letters are listed at ObstaclePattern.rows.</summary>
+    [Serializable]
+    public sealed class ObstaclePattern
+    {
+        public string name;
+        [Tooltip("One text per row, one letter per lane, left to right. '.' free, 'D' dodge, 'J' jump, 'S' slide, 'M' moving vehicle, 'P' parked and too big to jump. Mirrored at random.")] public string[] rows;
+        [Tooltip("Seconds between its rows."), Min(1f)] public float gap = 1.15f;
+        [Min(0f)] public float weight = 1f;
+        [Tooltip("Metres run before it first appears."), Min(0f)] public float from;
+    }
+
     /// <summary>One environment's obstacles and how hard they get.</summary>
     [CreateAssetMenu(menuName = "Neon Dash/Obstacle Set")]
     public sealed class ObstacleSet : ScriptableObject
@@ -33,6 +44,13 @@ namespace NeonDash
         [Tooltip("How far ahead obstacles appear.")] public float visibleRange = 120f;
         [Tooltip("Moving obstacles cover this many metres per metre the runner covers."), Range(0f, 0.6f)] public float drive = 0.32f;
         [Range(0f, 1f)] public float movingShare = 0.6f;
+
+        [Header("Patterns")] public ObstaclePattern[] patterns = new ObstaclePattern[0];
+        [Tooltip("Chance that a pattern starts instead of a loose row."), Range(0f, 1f)] public float patternShare = 0.22f;
+        [Header("Coins and power-ups")][Range(0f, 1f)] public float coinShare = 0.72f;
+        public float firstPowerUp = 130f;
+        [Tooltip("Metres between power-ups, least and most.")] public Vector2 powerUpGap = new Vector2(230f, 380f);
+        [Tooltip("In the order of the PowerUp enum.")] public float[] powerUpWeights = { 1.2f, 1.1f, 1.1f, 0.9f, 0.7f };
 
         public float Difficulty(float distance) => 1f - Mathf.Exp(-Mathf.Max(0f, distance) / difficultyDistance);
     }

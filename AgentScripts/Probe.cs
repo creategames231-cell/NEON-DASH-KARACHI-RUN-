@@ -28,7 +28,7 @@ public static class Probe
     {
         var m = Object.FindAnyObjectByType<RunnerMotor>(); var s = Object.FindAnyObjectByType<TrackStreamer>();
         var field = F<ObstacleField>(); if (field != null) field.Invulnerable = true; F<GameFlow>().Restart(); await Wait(1.5f); int created = s.Created; float minAhead = 1e9f, d0 = m.Distance, maxZ = 0; Time.timeScale = 10f; float t = Time.realtimeSinceStartup;
-        while (Time.realtimeSinceStartup - t < 35f) { await Task.Yield(); minAhead = Mathf.Min(minAhead, s.FrontZ - m.transform.position.z); maxZ = Mathf.Max(maxZ, m.transform.position.z); }
+        while (Time.realtimeSinceStartup - t < 30f) { await Task.Yield(); minAhead = Mathf.Min(minAhead, s.FrontZ - m.transform.position.z); maxZ = Mathf.Max(maxZ, m.transform.position.z); }
         Time.timeScale = 1f; Shot("p1_far.png"); await Wait(0.5f);
         return $"ran {m.Distance - d0:F0} m, speed {m.Speed:F1}, live {s.LiveCount}, created {created}->{s.Created}, shifts {s.OriginShifts}, min ahead {minAhead:F0} m, max z {maxZ:F0}, obstacles made {(field != null ? field.Created : 0)} live {(field != null ? field.LiveCount : 0)}";
     }
@@ -76,10 +76,10 @@ public static class Probe
         var m = F<RunnerMotor>(); var i = F<RunnerInput>(); var o = F<ObstacleField>(); var g = F<GameFlow>(); o.Invulnerable = false;
         var liveF = typeof(ObstacleField).GetField("live", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         string r = ""; float t0 = Time.realtimeSinceStartup; int runs = 0, shots = 0; var seen = new System.Collections.Generic.HashSet<string>(); 
-        while (Time.realtimeSinceStartup - t0 < 70f)
+        while (Time.realtimeSinceStartup - t0 < 55f)
         {
             runs++; g.Restart(); await Wait(0.05f); Time.timeScale = 2f; float moved = -1f, next = 60f; int jumps = 0, slides = 0, lanes = 0;
-            while (g.State != GameState.GameOver && Time.realtimeSinceStartup - t0 < 70f)
+            while (g.State != GameState.GameOver && Time.realtimeSinceStartup - t0 < 55f)
             {
                 await Task.Yield(); if (g.State != GameState.Running) continue;
                 float d = m.Distance, v = Mathf.Max(m.Speed, 5f);
@@ -99,9 +99,9 @@ public static class Probe
                 if (to < 0) foreach (int k in new[] { here - 1, here + 1 }) if (k >= 0 && k < 3 && (need[k] != PassBy.Dodge || k == 1)) { to = k; break; }
                 if (to >= 0) { i.Send(to < here ? RunnerCommand.Left : RunnerCommand.Right); lanes++; moved = Time.time; }
             }
-            Time.timeScale = 1f; r += $"[{m.Distance:F0} m, {(g.State == GameState.GameOver ? "hit " + o.HitBy : "still running")}, speed {m.Speed:F0}, {lanes} lane {jumps} jump {slides} slide] ";
+            Time.timeScale = 1f; r += $"[{m.Distance:F0} m, {F<RunScore>().Coins} coins, {(g.State == GameState.GameOver ? "hit " + o.HitBy : "still running")}, speed {m.Speed:F0}, {lanes} lane {jumps} jump {slides} slide] ";
         }
-        return r + $" seen: {string.Join(", ", seen)}; pool {o.Created}; best key {PlayerPrefs.GetInt("neondash.best")}";
+        return r + $" seen: {string.Join(", ", seen)}; pool {o.Created}; coins banked {Save.Data.coins}, best {Save.Data.bestScore}, runs {Save.Data.runs}";
     }
     // What a frame costs, and what switching each part off saves.
     public static async Task<string> Cost()
