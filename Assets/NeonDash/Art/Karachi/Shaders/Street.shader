@@ -24,6 +24,7 @@ Shader "NeonDash/Street"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half4 _SkyTint; half _TexGain; half _TexAmount; half _Gloss; half _Glow; half _Cull;
         CBUFFER_END
+        half _NDWet;     // set by WeatherView for the whole street: 0 dry, 1 raining
         ENDHLSL
 
         Pass
@@ -59,6 +60,13 @@ Shader "NeonDash/Street"
                 half3 t = lerp(half3(1,1,1), SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * _TexGain, _TexAmount);
                 half3 albedo = t * i.c.rgb * _BaseColor.rgb;
                 half3 n = normalize(i.n);
+                // Rain: what faces up turns dark and shiny, with puddles. The pattern repeats every 40 m, like the street, so it stays put when the world origin moves.
+                half wet = _NDWet * saturate(n.y * 4 - 3);
+                float2 q = i.ws.xz * 0.15707963;
+                half pool = saturate((sin(q.x * 6 + 2 * sin(q.y * 3)) * sin(q.y * 5 + 1.7 * sin(q.x * 9)) + 0.35 * sin(q.x * 23 + q.y * 14)) * 2.2 - 0.5);
+                albedo *= 1 - wet * (0.38 + 0.2 * pool);
+                half gloss = max(_Gloss, wet * (0.42 + 0.55 * pool));
+                half3 skyTint = lerp(_SkyTint.rgb, unity_FogColor.rgb, _NDWet);
                 Light sun = GetMainLight();
                 half shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws));
                 shade = lerp(shade, 1, GetMainLightShadowFade(i.ws));
@@ -66,9 +74,9 @@ Shader "NeonDash/Street"
                 half3 col = albedo * (sun.color * lit + i.sky);
                 // Clean paint, chrome and glass: a sun highlight and a cheap sky reflection.
                 half3 v = GetWorldSpaceNormalizeViewDir(i.ws), h = normalize(v + sun.direction);
-                half f = _Gloss * (0.06 + 0.94 * pow(1 - saturate(dot(n, v)), 4));
+                half f = gloss * (0.06 + 0.94 * pow(1 - saturate(dot(n, v)), 4));
                 half up = saturate(reflect(-v, n).y * 0.8 + 0.35);
-                col = lerp(col, _SkyTint.rgb * (0.35 + 0.9 * up), f * 0.75) + sun.color * (_Gloss * pow(saturate(dot(n, h)), 60) * shade);
+                col = lerp(col, skyTint * (0.35 + 0.9 * up), f * 0.75) + sun.color * (gloss * pow(saturate(dot(n, h)), 60) * shade);
                 col += albedo * _Glow;
                 return half4(MixFog(col, i.fog), 1);
             }

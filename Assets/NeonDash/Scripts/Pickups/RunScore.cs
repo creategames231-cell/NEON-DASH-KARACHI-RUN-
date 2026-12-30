@@ -11,6 +11,7 @@ namespace NeonDash
         [SerializeField] GameFlow flow;
         [SerializeField] PickupField pickups;
         [SerializeField] RunnerPowers powers;
+        [SerializeField, Tooltip("Optional: the right clothes in bad weather earn more.")] WeatherDirector weather;
 
         int smashed, taken; bool banked;
         public int Coins { get; private set; }
@@ -25,7 +26,7 @@ namespace NeonDash
         void OnEnable() { flow.Restarted += Clear; flow.StateChanged += OnState; pickups.CoinTaken += OnCoin; powers.Smashed += OnSmash; }
         void OnDisable() { flow.Restarted -= Clear; flow.StateChanged -= OnState; pickups.CoinTaken -= OnCoin; powers.Smashed -= OnSmash; }
 
-        void OnCoin(Vector3 _) { taken++; Coins += powers.Timers.Has(PowerUp.DoubleCoins) ? 2 : 1; }
+        void OnCoin(Vector3 _) { taken++; int worth = powers.Timers.Has(PowerUp.DoubleCoins) ? 2 : 1; if (weather != null && weather.Bonus && taken % WeatherRules.BonusEvery == 0) worth *= 2; Coins += worth; }
         void OnSmash() => smashed++;
         void OnState(GameState s) { if (s == GameState.GameOver) Bank(); }
 

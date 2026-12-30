@@ -43,7 +43,7 @@ namespace NeonDash
             foreach (var o in row) sameWay |= o.motion == Motions.SameWay && o.lane + 1 == lastLane;
             float from = lastEnd + 3f, until = rowStart - speed * 0.3f;
             // Lead from the last way through to this one.
-            if (Mathf.Abs(way - lastLane) == 1 && !sameWay && planner.BusyUntil(lastLane) <= from && until - from > 9f && Next() < 0.5f)
+            if (Mathf.Abs(way - lastLane) == 1 && !sameWay && Mathf.Max(planner.BusyUntil(lastLane), planner.BusyUntil(way)) <= from && until - from > 9f && Next() < 0.5f)
             {
                 int n = Mathf.Min(9, (int)((until - from) / Spacing));
                 for (int i = 0; i < n; i++)
@@ -69,7 +69,7 @@ namespace NeonDash
                 else
                 {
                     int n = 5 + random.Next(4);
-                    float first = Mathf.Max(from, centre - (n - 1) * Spacing * 0.5f);
+                    float first = Mathf.Max(from, planner.BusyUntil(way), centre - (n - 1) * Spacing * 0.5f);      // not where a vehicle still comes along
                     for (int i = 0; i < n; i++) Coin(found, way - 1f, first + i * Spacing, pass == PassBy.Slide ? SlideHeight : GroundHeight);
                 }
             }

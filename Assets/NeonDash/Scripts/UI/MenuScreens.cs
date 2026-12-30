@@ -15,7 +15,10 @@ namespace NeonDash
         [Header("Shop")]
         [SerializeField] GameObject powersPage;
         [SerializeField] GameObject outfitsPage;
-        [SerializeField] Image powersTab, outfitsTab;
+        [SerializeField] GameObject coatsPage;
+        [SerializeField] Image powersTab, outfitsTab, coatsTab;
+        [SerializeField] Text[] coatPrices;
+        [SerializeField] Image[] coatButtons;
         [SerializeField] Text[] powerPrices, powerInfo, outfitPrices;
         [SerializeField] Image[] powerPips, powerButtons, outfitButtons;
         [SerializeField] Text jetPrice, jetCount;
@@ -39,7 +42,7 @@ namespace NeonDash
         void Open(GameObject page)
         {
             home.SetActive(page == home); shop.SetActive(page == shop); settings.SetActive(page == settings);
-            hero.Show(Save.Data.outfit); if (hero.TryGetComponent(out HeroAnimator pose)) pose.Watched = page != home; Refresh();
+            hero.Show(Save.Data.outfit); hero.Show((Coat)Save.Data.coat); if (hero.TryGetComponent(out HeroAnimator pose)) pose.Watched = page != home; Refresh();
         }
 
         void Update()
@@ -71,6 +74,12 @@ namespace NeonDash
                 outfitPrices[i].text = on ? "WEARING" : own ? "WEAR" : catalog.outfits[i].price.ToString("N0");
                 outfitButtons[i].sprite = on ? chosen : own || d.coins >= catalog.outfits[i].price ? buyable : tooDear;
             }
+            for (int i = 0; i < coatPrices.Length; i++)
+            {
+                var c = (Coat)(i + 1); bool own = d.Owns(c), on = d.coat == i + 1;
+                coatPrices[i].text = on ? "TAKE OFF" : own ? "WEAR" : catalog.Info(c).price.ToString("N0");
+                coatButtons[i].sprite = on ? chosen : catalog.CanHave(c, d) ? buyable : tooDear;
+            }
             for (int i = 0; i < levels.Length; i++) levels[i].sprite = i == GraphicsLevel.Current ? chosen : tooDear;
         }
 
@@ -79,13 +88,14 @@ namespace NeonDash
         public void Home() { sound.Click(); if (settings.activeSelf) Save.Write(); Open(home); }
         public void Shop() { sound.Click(); Open(shop); Powers(); }
         public void Settings() { sound.Click(); Open(settings); }
-        public void Powers() => Page(true);
-        public void Outfits() { sound.Click(); Page(false); }
+        public void Powers() => Page(powersPage);
+        public void Outfits() { sound.Click(); Page(outfitsPage); }
+        public void Coats() { sound.Click(); Page(coatsPage); }
 
-        void Page(bool powers)
+        void Page(GameObject page)
         {
-            powersPage.SetActive(powers); outfitsPage.SetActive(!powers);
-            powersTab.sprite = powers ? chosen : tooDear; outfitsTab.sprite = powers ? tooDear : chosen;
+            powersPage.SetActive(page == powersPage); outfitsPage.SetActive(page == outfitsPage); coatsPage.SetActive(page == coatsPage);
+            powersTab.sprite = page == powersPage ? chosen : tooDear; outfitsTab.sprite = page == outfitsPage ? chosen : tooDear; coatsTab.sprite = page == coatsPage ? chosen : tooDear;
         }
 
         public void Upgrade(int kind) { if (catalog.TryUpgrade((PowerUp)kind, Save.Data)) { sound.Buy(); Save.Write(); } else sound.Click(); }
@@ -96,6 +106,15 @@ namespace NeonDash
         {
             bool had = Save.Data.Owns(item);
             if (!catalog.TryWear(item, Save.Data)) { sound.Click(); hero.Show(item); return; }     // cannot afford it yet: still see how it looks
+            if (had) sound.Click(); else sound.Buy();
+            Save.Write();
+        }
+
+        /// <summary>item: 1 raincoat, 2 jacket. The worn one is taken off.</summary>
+        public void WearCoat(int item)
+        {
+            var c = (Coat)item; if (Save.Data.coat == item) c = Coat.None; bool had = Save.Data.Owns(c);
+            if (!catalog.TryCoat(c, Save.Data)) { sound.Click(); hero.Show(c); return; }     // cannot afford it yet: still see how it looks
             if (had) sound.Click(); else sound.Buy();
             Save.Write();
         }

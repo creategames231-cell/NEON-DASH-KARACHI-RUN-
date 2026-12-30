@@ -25,7 +25,7 @@ namespace NeonDash
         ObstaclePlanner planner;
         PickupPlanner pickupPlanner;
         readonly List<PickupSpawn> found = new List<PickupSpawn>();
-        struct Flying { public Transform t; public int pool; public Vector3 velocity, spin; public float left; }
+        struct Flying { public Transform t, officer; public int pool; public Vector3 velocity, spin; public float left, aside; }
         readonly List<Flying> flying = new List<Flying>();
 
         /// <summary>Asked when the runner touches something. True: it is knocked away and the run goes on.</summary>
@@ -40,6 +40,10 @@ namespace NeonDash
         public int Created { get; private set; }
         /// <summary>Name of the obstacle that ended the run.</summary>
         public string HitBy { get; private set; }
+        /// <summary>He ran into a police naka.</summary>
+        public bool Arrested { get; private set; }
+        /// <summary>More traffic: Karachi's busy hours.</summary>
+        public bool Rush { get; private set; }
         public ObstacleSet Set => set;
         public bool Invulnerable { get; set; }
 
@@ -64,10 +68,10 @@ namespace NeonDash
         void Begin()
         {
             foreach (var o in live) Release(o);
-            foreach (var f in flying) { f.t.gameObject.SetActive(false); pools[f.pool].Push(f.t); }
-            live.Clear(); flying.Clear(); waiting.Clear(); HitBy = null;
+            foreach (var f in flying) Rest(f);
+            live.Clear(); flying.Clear(); waiting.Clear(); HitBy = null; Arrested = false; Rush = WeatherRules.RushHour(System.DateTime.UtcNow);
             int s = seed != 0 ? seed : System.Environment.TickCount;
-            planner = new ObstaclePlanner(set, s); pickupPlanner = new PickupPlanner(set, runner.Config, s + 1);
+            planner = new ObstaclePlanner(set, s, Rush); pickupPlanner = new PickupPlanner(set, runner.Config, s + 1);
         }
 
         void Update()
@@ -105,19 +109,29 @@ namespace NeonDash
                 if (flow.State != GameState.Running || Invulnerable) continue;
                 if (near < reach && far > -reach && Mathf.Abs(ox - x) < type.halfWidth + runnerHalfWidth && feet < type.top - forgiveness && head > type.bottom + forgiveness)
                 {
-                    if ((Absorb != null && Absorb()) || Stumbles(type.name))
+                    if ((Absorb != null && Absorb()) || !type.arrests && Stumbles(type.name))
                     {
                         float side = ox - x >= 0f ? 1f : -1f; if (Mathf.Abs(ox - x) < 0.1f && i % 2 == 0) side = -1f;
-                        flying.Add(new Flying { t = o.t, pool = o.pool, left = 1.1f, velocity = new Vector3(side * 7f, 8f, runner.Speed + 9f), spin = new Vector3(260f, 90f * side, -200f * side) });
+                        var officer = type.arrests ? o.t.Find("Officer") : null; if (officer != null) officer.SetParent(transform, true);      // the barrier flies, the man stays where he is
+                        flying.Add(new Flying { t = o.t, officer = officer, aside = Mathf.Abs(ox) > 0.5f ? Mathf.Sign(ox) : side, pool = o.pool, left = 1.1f, velocity = new Vector3(side * 7f, 8f, runner.Speed + 9f), spin = new Vector3(260f, 90f * side, -200f * side) });
                         live.RemoveAt(i); Knocked?.Invoke(o.t.position); continue;
                     }
-                    HitBy = type.name;
+                    HitBy = type.name; Arrested = type.arrests;
                     flow.Crash();
                 }
             }
         }
 
         bool Stumbles(string what) { if (Stumble == null) return false; HitBy = what; return Stumble(); }
+
+        /// <summary>The next police naka. open: its free lane, -1 to 1. gap: metres to it.</summary>
+        public bool NakaAhead(out int open, out float gap)
+        {
+            int shut = 0; gap = float.MaxValue; open = 0; float d = runner.Distance;
+            foreach (var o in live) if (set.types[o.spawn.type].arrests && o.spawn.at - d > -0.5f) { if (o.spawn.at - d < gap - 5f) { gap = o.spawn.at - d; shut = 0; } if (o.spawn.at - d < gap + 5f) shut |= 1 << (o.spawn.lane + 1); }
+            if (shut == 0) return false;
+            open = (shut & 1) == 0 ? -1 : (shut & 2) == 0 ? 0 : 1; return true;
+        }
 
         /// <summary>The next parked thing in somebody's way at a point of the road, for the officer. gap: metres to its middle.</summary>
         public bool Next(float at, float across, float halfWidth, out ObstacleType type, out float gap)
@@ -139,11 +153,22 @@ namespace NeonDash
             for (int i = flying.Count - 1; i >= 0; i--)
             {
                 var f = flying[i]; float dt = Time.deltaTime;
-                if ((f.left -= dt) <= 0f) { f.t.gameObject.SetActive(false); pools[f.pool].Push(f.t); flying.RemoveAt(i); continue; }
+                if ((f.left -= dt) <= 0f) { Rest(f); flying.RemoveAt(i); continue; }
+                if (f.officer != null)      // he leaps out of the way
+                {
+                    float t = Mathf.Clamp01((1.1f - f.left) / 0.35f), last = Mathf.Clamp01((1.1f - f.left - dt) / 0.35f); var at = f.officer.position; at.x += f.aside * 1.25f * (t - last); at.y = 0.9f * t * (1f - t);
+                    if (Mathf.Abs(shift) > 1f) at.z += shift; f.officer.position = at;
+                }
                 f.velocity += Vector3.down * (20f * dt);
                 f.t.position += f.velocity * dt + Vector3.forward * (Mathf.Abs(shift) > 1f ? shift : 0f); f.t.Rotate(f.spin * dt, Space.World);
                 flying[i] = f;
             }
+        }
+
+        void Rest(Flying f)
+        {
+            if (f.officer != null) { f.officer.SetParent(f.t, false); f.officer.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity); }
+            f.t.gameObject.SetActive(false); pools[f.pool].Push(f.t);
         }
 
         void Show(ObstacleSpawn s, float distance)

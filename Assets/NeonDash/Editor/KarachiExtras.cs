@@ -58,6 +58,7 @@ namespace NeonDash.EditorTools
                 Outfit F(string n, int cloth, int trim, int price) => new Outfit { name = n, cloth = Hex(cloth), trim = Hex(trim), price = price };
                 c.outfits = new[] { F("Classic White", 0xF7F7F4, 0xF0F0ED, 0), F("Sky Blue", 0x9CC4E4, 0xE9F2F8, 300), F("Desert Sand", 0xCDB083, 0x6E5230, 500), F("Bottle Green", 0x1E5B42, 0xE3C15A, 800), F("Midnight Black", 0x25262B, 0x9A9CA3, 1200), F("Royal Maroon", 0x6E1626, 0xE3C15A, 1800) };
             }
+            CoatOffers(c);
             for (int i = 0; i < c.powers.Length; i++) c.powers[i].icon = Sprite("icon_" + Icons[i + 1]);
             EditorUtility.SetDirty(c); return c;
         }
@@ -139,7 +140,7 @@ namespace NeonDash.EditorTools
             }
             Wire(a, parts);
             Wire(a, ("menuMusic", C("music_menu", true)), ("runMusic", C("music_run", true)), ("street", C("street_loop")), ("engine", C("rickshaw_loop")), ("jet", C("jet_loop")), ("coin", C("coin")), ("jump", C("jump")), ("slide", C("slide")), ("land", C("land")),
-                ("stepA", C("step1")), ("stepB", C("step2")), ("crash", C("crash")), ("power", C("power")), ("powerEnd", C("power_end")), ("shieldBreak", C("shield_break")), ("boost", C("boost")), ("horn", C("horn")), ("click", C("click")), ("buy", C("buy")));
+                ("stepA", C("step1")), ("stepB", C("step2")), ("crash", C("crash")), ("power", C("power")), ("powerEnd", C("power_end")), ("shieldBreak", C("shield_break")), ("boost", C("boost")), ("horn", C("horn")), ("rain", C("rain_loop")), ("whistle", C("whistle")), ("thunder", C("thunder")), ("click", C("click")), ("buy", C("buy")));
         }
 
         // ------------------------------------------------------------ screens
@@ -156,7 +157,7 @@ namespace NeonDash.EditorTools
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static void BuildUi(GameFlow flow, RunnerMotor motor, RunScore score, RunnerPowers powers, AudioDirector sound, ShopCatalog catalog, OutfitView hero)
+        static void BuildUi(GameFlow flow, RunnerMotor motor, RunScore score, RunnerPowers powers, AudioDirector sound, ShopCatalog catalog, OutfitView hero, WeatherDirector weather, ObstacleField obstacles)
         {
             var root = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var sc = root.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1080, 1080); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
@@ -213,6 +214,23 @@ namespace NeonDash.EditorTools
             var fly = Press("Fly", play, new Vector2(1f, 0f), new Vector2(-30, 70), new Vector2(176, 176), "btn_gold", "", 40, "jetpack"); On(fly, hud.Fly); fly.transform.Find("Icon").GetComponent<Image>().color = Color.white; ((RectTransform)fly.transform.Find("Icon")).sizeDelta = Vector2.one * 128f;
             var flyCount = Label("Count", fly.transform, new Vector2(1f, 0f), new Vector2(-14, 12), new Vector2(80, 50), "x1", 46, Color.white, TextAnchor.MiddleRight, true); var flyKey = Label("Key", fly.transform, tl, new Vector2(16, -8), new Vector2(50, 46), "F", 38, ink, TextAnchor.MiddleLeft); fly.gameObject.SetActive(false);
 
+            // the weather of this run and the coat he wears, green when they fit, red when they do not
+            var sign = Pic("Weather", play, tr, new Vector2(-26, -152), new Vector2(82, 82), "plate", dark); var signIcon = Pic("Icon", sign.transform, rightMid, new Vector2(-8, 0), Vector2.one * 66f, "icon_sun"); var signCoat = Pic("Coat", sign.transform, left, new Vector2(8, 0), Vector2.one * 62f, "icon_raincoat");
+            // police naka: which lane is open
+            var naka = Pic("Naka", play, top, new Vector2(0, -24), new Vector2(430, 176), "plate", new Color(0.05f, 0.11f, 0.25f, 0.88f)); Label("Title", naka.transform, top, new Vector2(0, -8), new Vector2(420, 52), "POLICE NAKA!", 46, gold); var gates = new List<Image>(); var marks = new List<Image>();
+            for (int i = 0; i < 3; i++) { var gate = Pic("Lane " + i, naka.transform, mid, new Vector2((i - 1) * 132, -28), new Vector2(118, 98), "plate", Color.red); gates.Add(gate); marks.Add(Pic("Mark", gate.transform, mid, Vector2.zero, Vector2.one * 74f, "icon_cross")); }
+            naka.gameObject.SetActive(false);
+
+            // What the next run brings and the right clothes for it, in one press. In the menu and after a run.
+            WeatherPanel Forecast(Transform parent, Vector2 anchor, Vector2 pos)
+            {
+                var p = Pic("Forecast", parent, anchor, pos, new Vector2(640, 138), "plate", Hex(0xF1E6C8)); var icon = Pic("Icon", p.transform, left, new Vector2(16, 0), Vector2.one * 100f, "icon_sun");
+                var head = Label("Title", p.transform, tl, new Vector2(130, -10), new Vector2(330, 44), "", 37, ink, TextAnchor.MiddleLeft); var say = Label("Line", p.transform, tl, new Vector2(130, -54), new Vector2(330, 34), "", 25, Hex(0xA3341C), TextAnchor.MiddleLeft); var now = Label("Live", p.transform, tl, new Vector2(130, -90), new Vector2(330, 34), "", 25, green, TextAnchor.MiddleLeft);
+                var b = Press("Dress", p.transform, rightMid, new Vector2(-14, 0), new Vector2(172, 88), "btn_gold", "WEAR", 36, "coin"); b.transform.Find("Icon").GetComponent<Image>().color = Color.white; var w = p.gameObject.AddComponent<WeatherPanel>(); On(b, w.Press);
+                Wire(w, ("weather", weather), ("catalog", catalog), ("sound", sound), ("icon", icon), ("face", b.GetComponent<Image>()), ("coin", b.transform.Find("Icon").GetComponent<Image>()), ("title", head), ("line", say), ("live", now), ("action", b.transform.Find("Text").GetComponent<Text>()), ("button", b.gameObject), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")));
+                WireAll(w, "icons", WeatherIcons.Select(n => Sprite("icon_" + n))); return w;
+            }
+
             // ---- pause and game over
             var panel = Full("Card Screen", root.transform); var shade = panel.gameObject.AddComponent<Image>(); shade.color = new Color(0.02f, 0.06f, 0.04f, 0.55f);
             var card = Pic("Card", panel, mid, Vector2.zero, new Vector2(700, 610), "panel", null, true); Pic("Band", card.transform, top, new Vector2(0, -12), new Vector2(676, 128), "band"); var strip = Strip(card.transform, new Vector2(0, -140), 676);
@@ -222,13 +240,17 @@ namespace NeonDash.EditorTools
             On(Press("Restart", card.transform, low, new Vector2(-88, 50), new Vector2(424, 124), "btn_red", "RUN AGAIN", 52), hud.Restart); On(Press("Home", card.transform, low, new Vector2(222, 50), new Vector2(156, 124), "btn_gold", "", 50, "home"), hud.Home);
             RectTransform Strip(Transform parent, Vector2 pos, float width) { var i = Rect("Strip", parent, top, pos, new Vector2(width, 22)).gameObject.AddComponent<Image>(); i.sprite = Sprite("strip"); i.type = Image.Type.Tiled; i.pixelsPerUnitMultiplier = 1.45f; i.raycastTarget = false; return i.rectTransform; }
 
+            var forecast = Forecast(card.transform, low, new Vector2(0, 192));
+            Wire(hud, ("obstacles", obstacles), ("weather", weather), ("sound", sound), ("weatherPlate", sign), ("weatherIcon", signIcon), ("coatIcon", signCoat), ("naka", naka.gameObject), ("shutMark", Sprite("icon_cross")), ("openMark", Sprite("icon_up")), ("forecast", forecast.gameObject));
+            WireAll(hud, "weatherIcons", WeatherIcons.Select(n => Sprite("icon_" + n))); WireAll(hud, "coatIcons", CoatIcons.Select(n => Sprite("icon_" + n))); WireAll(hud, "nakaLanes", gates); WireAll(hud, "nakaMarks", marks);
             Wire(hud, ("flow", flow), ("runner", motor), ("score", score), ("powers", powers), ("play", play.gameObject), ("hint", hint.gameObject), ("points", points), ("metres", metres), ("coins", coins), ("toast", toast), ("flyButton", fly.gameObject), ("flyKey", flyKey.gameObject), ("flyCount", flyCount), ("panel", panel.gameObject), ("resumeButton", resume.gameObject), ("card", card.rectTransform), ("title", title), ("result", result), ("resultLine", line), ("resultBest", best));
             WireAll(hud, "powerRows", rows); WireAll(hud, "powerBars", bars); panel.gameObject.SetActive(false); play.gameObject.SetActive(false);
 
             // ---- main menu
             var menuRoot = Full("Menu", root.transform); menuRoot.gameObject.AddComponent<SafeArea>();
             var home = Full("Home", menuRoot);
-            var logo = Pic("Logo", home, mid, Vector2.zero, new Vector2(1000, 470), "logo"); Adapt(logo, new Vector2(1f, 1f), new Vector2(-70, -110), 0.86f, top, new Vector2(0, -190), 0.96f);
+            var logo = Pic("Logo", home, mid, Vector2.zero, new Vector2(1000, 470), "logo"); Adapt(logo, new Vector2(1f, 1f), new Vector2(-70, -110), 0.86f, top, new Vector2(0, -272), 0.86f);
+            Adapt(Forecast(home, tl, Vector2.zero), tl, new Vector2(40, -112), 1f, top, new Vector2(0, -122), 1f);
             var play1 = Press("Play", home, mid, Vector2.zero, new Vector2(560, 180), "btn_red", "PLAY", 104, "play"); On(play1, menu.Play); Adapt(play1, new Vector2(1f, 0f), new Vector2(-220, 330), 1f, low, new Vector2(0, 330), 1.05f);
             var shopB = Press("Shop", home, mid, Vector2.zero, new Vector2(270, 128), "btn_gold", "SHOP", 52, "shop"); On(shopB, menu.Shop); Adapt(shopB, new Vector2(1f, 0f), new Vector2(-510, 170), 1f, low, new Vector2(-155, 150), 1.05f);
             var setB = Press("Settings", home, mid, Vector2.zero, new Vector2(270, 128), "btn_green", "SETUP", 48, "gear"); On(setB, menu.Settings); Adapt(setB, new Vector2(1f, 0f), new Vector2(-220, 170), 1f, low, new Vector2(155, 150), 1.05f);
@@ -243,8 +265,8 @@ namespace NeonDash.EditorTools
                 On(Press("Back", c.transform, tl, new Vector2(26, -20), new Vector2(98, 88), "btn_red", "", 40, "back"), menu.Home); return page;
             }
             var shop = Sheet("Shop", "SHOP", new Vector2(960, 930)); var sheet = shop.GetChild(0);
-            var tabP = Press("Tab Powers", sheet, top, new Vector2(-218, -152), new Vector2(420, 84), "btn_green", "POWER-UPS", 38); On(tabP, menu.Powers); var tabO = Press("Tab Outfits", sheet, top, new Vector2(218, -152), new Vector2(420, 84), "btn_grey", "OUTFITS", 38); On(tabO, menu.Outfits);
-            var pageP = Rect("Powers", sheet, top, new Vector2(0, -250), new Vector2(900, 650)); var pageO = Rect("Outfits", sheet, top, new Vector2(0, -250), new Vector2(900, 650));
+            var tabP = Press("Tab Powers", sheet, top, new Vector2(-298, -152), new Vector2(290, 84), "btn_green", "POWER-UPS", 36); On(tabP, menu.Powers); var tabO = Press("Tab Outfits", sheet, top, new Vector2(0, -152), new Vector2(290, 84), "btn_grey", "OUTFITS", 36); On(tabO, menu.Outfits); var tabC = Press("Tab Coats", sheet, top, new Vector2(298, -152), new Vector2(290, 84), "btn_grey", "COATS", 36); On(tabC, menu.Coats);
+            var pageP = Rect("Powers", sheet, top, new Vector2(0, -250), new Vector2(900, 650)); var pageO = Rect("Outfits", sheet, top, new Vector2(0, -250), new Vector2(900, 650)); var pageC = Rect("Coats", sheet, top, new Vector2(0, -250), new Vector2(900, 650));
             List<Text> prices = new List<Text>(), infos = new List<Text>(), wearText = new List<Text>(); List<Image> pips = new List<Image>(), buys = new List<Image>(), wears = new List<Image>();
             for (int i = 0; i < PowerTimers.Kinds; i++)
             {
@@ -265,6 +287,16 @@ namespace NeonDash.EditorTools
                 var b = Press("Wear", tile.transform, low, new Vector2(0, 14), new Vector2(250, 88), "btn_gold", "WEAR", 38); UnityEventTools.AddIntPersistentListener(b.onClick, menu.Wear, i); wearText.Add(b.transform.Find("Text").GetComponent<Text>()); wears.Add(b.GetComponent<Image>());
             }
 
+            List<Text> coatText = new List<Text>(); List<Image> coatFace = new List<Image>();
+            for (int i = 0; i < catalog.coats.Length; i++)
+            {
+                var tile = Pic("Coat_" + (i + 1), pageC, tl, new Vector2(8 + i * 447, 0), new Vector2(435, 530), "plate", Hex(i == 0 ? 0xCFE4EE : 0xE2E6F2)); var c = catalog.coats[i];
+                Pic("Icon", tile.transform, top, new Vector2(0, -20), Vector2.one * 230f, "icon_" + CoatIcons[i]); Pic("For", tile.transform, tl, new Vector2(18, -18), Vector2.one * 84f, "icon_" + WeatherIcons[i + 2]); Label("Name", tile.transform, top, new Vector2(0, -262), new Vector2(420, 54), c.name, 46, ink);
+                Label("Use", tile.transform, top, new Vector2(0, -318), new Vector2(420, 40), c.use, 30, green); Label("Extra", tile.transform, top, new Vector2(0, -358), new Vector2(420, 40), "+25% coins in " + (i == 0 ? "the rain" : "the cold"), 30, brown);
+                var b = Press("Wear", tile.transform, low, new Vector2(0, 18), new Vector2(330, 96), "btn_gold", "WEAR", 42); UnityEventTools.AddIntPersistentListener(b.onClick, menu.WearCoat, i + 1); coatText.Add(b.transform.Find("Text").GetComponent<Text>()); coatFace.Add(b.GetComponent<Image>());
+            }
+            Label("Note", pageC, top, new Vector2(0, -556), new Vector2(880, 60), "Worn over any outfit. Take it off on hot days!", 32, ink);
+
             // ---- settings
             var settings = Sheet("Settings", "SETUP", new Vector2(860, 760)); var desk = settings.GetChild(0); var lv = new List<Image>();
             Slider Volume(string n, string icon, float y)
@@ -277,12 +309,13 @@ namespace NeonDash.EditorTools
             var music = Volume("Music", "music", -180); UnityEventTools.AddPersistentListener(music.onValueChanged, menu.SetMusic); var effects = Volume("Sound", "sound", -320); UnityEventTools.AddPersistentListener(effects.onValueChanged, menu.SetSound);
             Label("Graphics", desk, tl, new Vector2(150, -462), new Vector2(300, 50), "Graphics", 42, ink, TextAnchor.MiddleLeft); Pic("Icon", desk, tl, new Vector2(56, -460), Vector2.one * 64f, "icon_gear", green);
             for (int i = 0; i < 3; i++) { var b = Press("Level " + i, desk, tl, new Vector2(52 + i * 256, -540), new Vector2(244, 96), "btn_grey", new[] { "LOW", "MEDIUM", "HIGH" }[i], 40); UnityEventTools.AddIntPersistentListener(b.onClick, menu.SetLevel, i); lv.Add(b.GetComponent<Image>()); }
-            Label("Credits", desk, low, new Vector2(0, 34), new Vector2(780, 60), "Animations: Quaternius    Textures: Poly Haven    Body: MakeHuman", 24, brown);
+            Label("Credits", desk, low, new Vector2(0, 34), new Vector2(780, 60), "Animations: Quaternius   Textures: Poly Haven   Body: MakeHuman   Weather: Open-Meteo.com", 20, brown);
 
             Wire(menu, ("flow", flow), ("sound", sound), ("catalog", catalog), ("hero", hero), ("menu", menuRoot.gameObject), ("home", home.gameObject), ("shop", shop.gameObject), ("settings", settings.gameObject), ("wallet", wallet), ("best", bestM), ("powersPage", pageP.gameObject), ("outfitsPage", pageO.gameObject),
+                ("coatsPage", pageC.gameObject), ("coatsTab", tabC.GetComponent<Image>()),
                 ("jetPrice", jetBuy.transform.Find("Text").GetComponent<Text>()), ("jetCount", jetCount), ("jetButton", jetBuy.GetComponent<Image>()), ("powersTab", tabP.GetComponent<Image>()), ("outfitsTab", tabO.GetComponent<Image>()), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")), ("music", music), ("effects", effects));
-            WireAll(menu, "powerPrices", prices); WireAll(menu, "powerInfo", infos); WireAll(menu, "outfitPrices", wearText); WireAll(menu, "powerPips", pips); WireAll(menu, "powerButtons", buys); WireAll(menu, "outfitButtons", wears); WireAll(menu, "levels", lv);
-            pocket.transform.SetAsLastSibling(); shop.gameObject.SetActive(false); settings.gameObject.SetActive(false); pageO.gameObject.SetActive(false);
+            WireAll(menu, "powerPrices", prices); WireAll(menu, "powerInfo", infos); WireAll(menu, "outfitPrices", wearText); WireAll(menu, "powerPips", pips); WireAll(menu, "powerButtons", buys); WireAll(menu, "outfitButtons", wears); WireAll(menu, "coatPrices", coatText); WireAll(menu, "coatButtons", coatFace); WireAll(menu, "levels", lv);
+            pocket.transform.SetAsLastSibling(); shop.gameObject.SetActive(false); settings.gameObject.SetActive(false); pageO.gameObject.SetActive(false); pageC.gameObject.SetActive(false);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         }
     }

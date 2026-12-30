@@ -78,3 +78,9 @@ const loop = (s, f) => { const x = .25, r = make(s + x, f), b = r.slice(0, Math.
 { reset(31); const s = 8, b = buf(s + .5); let a = 0, c = 0; for (let i = 0; i < b.length; i++) { a += .03 * (rnd() - a); c += .004 * (rnd() - c); b[i] = a * .5 + c * 3; }      // street rumble and murmur
   for (let v = 0; v < 26; v++) { const at = (rnd() + 1) / 2 * (s - .6), f = 130 + 110 * (rnd() + 1) / 2, d = .16 + .1 * (rnd() + 1); mix(b, lp(make(d, t => saw(f * (1 + .05 * Math.sin(T * 3 * t)), t) * Math.sin(Math.PI * t / d)), 900), at, .05 + .03 * rnd()); }
   const n = Math.round(.5 * SR), r = b.slice(0, s * SR); for (let i = 0; i < n; i++) { const k = i / n; r[i] = b[i] * Math.sqrt(k) + b[s * SR + i] * Math.sqrt(1 - k); } save('street_loop', r, .5); }
+// rain: steady hiss on the road plus single drops on tin; whistle: the officer's pea whistle, two blasts
+{ reset(43); const n = hp(lp(make(6.5, () => rnd()), 5200), 700), s = lp(make(6.5, () => rnd()), 260), b = n.map((x, i) => x * (.8 + .2 * Math.sin(T * i / SR / 3.25)) + s[i] * 1.5);
+  for (let i = 0; i < 420; i++) { const f = 900 + 1700 * (rnd() + 1) / 2; mix(b, make(.03, t => Math.sin(T * f * t) * Math.exp(-t * 190)), (rnd() + 1) / 2 * 6.4, .1 + .25 * (rnd() + 1) / 2); }
+  save('rain_loop', loop(6.25, (t, i) => b[Math.min(i, b.length - 1)]), .5); }
+{ const pea = s => { let ph = 0, q = 0; return make(s, t => { const w = Math.sin(T * 34 * t), e = Math.min(1, t * 70) * Math.min(1, (s - t) * 45); ph += T * (2850 + 90 * w) / SR; q += T * (3420 + 110 * w) / SR; return (Math.sin(ph) + .6 * Math.sin(q) + .25 * rnd()) * (.72 + .28 * w) * e; }); }, b = buf(.95); mix(b, pea(.2), 0); mix(b, pea(.58), .29); save('whistle', fade(b, .03), .45); }
+{ reset(71); let a = 0; save('thunder', fade(lp(make(3.2, t => { a += .02 * (rnd() - a); return a * 9 * Math.min(1, t * 9) * (Math.exp(-t * 1.5) + .5 * Math.exp(-((t - .7) ** 2) * 14) + .35 * Math.exp(-((t - 1.5) ** 2) * 9)); }), 420), .5), .6); }

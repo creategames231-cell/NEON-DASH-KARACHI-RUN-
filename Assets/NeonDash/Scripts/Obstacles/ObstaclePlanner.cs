@@ -33,12 +33,19 @@ namespace NeonDash
         readonly System.Random random;
         readonly float[] driveUntil = new float[3];     // a vehicle is still coming down this lane up to here
         readonly float[] usedUntil = new float[3];      // last thing standing or driving in this lane
-        float cursor;
+        readonly List<int> naka = new List<int>();       // the types a police naka is made of
+        readonly float moving, bias;
+        float cursor, nextNaka;
         ObstaclePattern pattern;
         int step;
         bool mirrored;
 
-        public ObstaclePlanner(ObstacleSet set, int seed) { this.set = set; random = new System.Random(seed); cursor = set.quietStart; }
+        /// <summary>rush: more of the traffic moves.</summary>
+        public ObstaclePlanner(ObstacleSet set, int seed, bool rush = false)
+        {
+            this.set = set; random = new System.Random(seed); cursor = set.quietStart; nextNaka = set.firstNaka; moving = rush ? 0.85f : set.movingShare; bias = rush ? 1.7f : 1f;
+            for (int i = 0; i < set.types.Length; i++) if (set.types[i].arrests) naka.Add(i);
+        }
 
         public float Cursor => cursor;
         /// <summary>Track distance up to which a vehicle still drives in this lane (0..2).</summary>
@@ -51,6 +58,7 @@ namespace NeonDash
         public void NextRow(float speed, List<ObstacleSpawn> row)
         {
             row.Clear();
+            if (pattern == null && naka.Count > 0 && cursor >= nextNaka) { NakaRow(speed, row); return; }
             if (pattern == null && Next() < set.patternShare) StartPattern();
             if (pattern != null) { PatternRow(speed, row); return; }
             float hard = set.Difficulty(cursor);
@@ -74,6 +82,22 @@ namespace NeonDash
         {
             for (int i = 0; i < row.Count; i++) { var s = row[i]; s.at += half; row[i] = s; }
             cursor = at + 2f * half;
+        }
+
+        /// <summary>Two lanes are shut and one is open, with free road before it, so there is always time to change over.</summary>
+        void NakaRow(float speed, List<ObstacleSpawn> row)
+        {
+            int open = random.Next(3), first = random.Next(naka.Count); float at = cursor + Mathf.Max(set.minimumGap, speed * set.nakaRoom), half = 0f;
+            for (int lane = 0; lane < 3; lane++) if (lane != open) at = Mathf.Max(at, driveUntil[lane] + 0.1f);
+            for (int lane = 0, n = 0; lane < 3; lane++)
+            {
+                if (lane == open) continue;
+                int type = naka[(first + n++) % naka.Count]; half = Mathf.Max(half, set.types[type].halfLength);
+                row.Add(new ObstacleSpawn { type = type, motion = Motions.Parked, lane = lane - 1, fromLane = lane - 1, at = at });
+            }
+            Finish(at, half, row);
+            for (int lane = 0; lane < 3; lane++) usedUntil[lane] = Mathf.Max(usedUntil[lane], cursor);
+            nextNaka = cursor + Mathf.Lerp(set.nakaGap.x, set.nakaGap.y, Next());
         }
 
         void StartPattern()
@@ -105,7 +129,7 @@ namespace NeonDash
             var s = new ObstacleSpawn { type = type, motion = Motions.Parked, lane = lane - 1, fromLane = lane - 1, at = at };
 
             bool parked = (t.motions & Motions.Parked) != 0;
-            if (!parked || want == 'M' || want != 'P' && Next() < set.movingShare)
+            if (!parked || want == 'M' || want != 'P' && Next() < moving)
             {
                 var m = Motion(t.motions, at, lane, reach, row, out int from);
                 if (m == Motions.Parked && !parked) return false;
@@ -139,12 +163,14 @@ namespace NeonDash
         int Pick(float at, char want)
         {
             float total = 0f;
-            foreach (var t in set.types) if (Fits(t, at, want)) total += t.weight;
+            foreach (var t in set.types) if (Fits(t, at, want)) total += Weight(t);
             float r = Next() * total;
             for (int i = 0; i < set.types.Length; i++)
-                if (Fits(set.types[i], at, want) && (r -= set.types[i].weight) <= 0f) return i;
+                if (Fits(set.types[i], at, want) && (r -= Weight(set.types[i])) <= 0f) return i;
             return -1;
         }
+
+        float Weight(ObstacleType t) => t.motions == Motions.Parked ? t.weight : t.weight * bias;
 
         static bool Fits(ObstacleType t, float at, char want)
         {

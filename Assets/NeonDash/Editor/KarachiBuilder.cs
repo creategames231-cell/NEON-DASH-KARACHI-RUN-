@@ -51,7 +51,7 @@ namespace NeonDash.EditorTools
         // ------------------------------------------------------------ materials
         static Dictionary<string, Material> Materials()
         {
-            foreach (var n in new[] { "Road.jpg", "Paver.jpg", "Wall.jpg", "Stone.jpg", "KarachiAtlas.png" })
+            foreach (var n in new[] { "Road.jpg", "Paver.jpg", "Wall.jpg", "Stone.jpg", "KarachiAtlas.png", "Naka.png" })
             {
                 var imp = (TextureImporter)AssetImporter.GetAtPath(Tex + n); bool atlas = n[0] == 'K';
                 if (imp.anisoLevel == 8 && imp.maxTextureSize == (atlas ? 2048 : 1024)) continue;
@@ -71,7 +71,7 @@ namespace NeonDash.EditorTools
             }
             M("K_Road", "Road.jpg", 5f, 1.75f, 1f); M("K_Paver", "Paver.jpg", 3.4f, 2.1f, 0.9f); M("K_Wall", "Wall.jpg", 5f, 2.45f, 0.95f); M("K_Stone", "Stone.jpg", 2.4f, 2.9f, 1f);
             M("K_Paint", null, 1f, 1f, 0f); M("K_Gloss", null, 1f, 1f, 0f, 0.55f); M("K_Glass", null, 1f, 1f, 0f, 1f); M("K_Glow", null, 1f, 1f, 0f, 0f, 1.4f);
-            M("K_Atlas", "KarachiAtlas.png", 1f, 1f, 1f, 0.12f);
+            M("K_Atlas", "KarachiAtlas.png", 1f, 1f, 1f, 0.12f); M("K_Naka", "Naka.png", 1f, 1f, 1f, 0.12f);
             return d;
         }
 
@@ -209,8 +209,8 @@ namespace NeonDash.EditorTools
                 var slide = State(sm, "Slide", SlideClip()); slide.timeParameterActive = true; slide.timeParameter = "Low"; State(sm, "Stand", StandClip()); State(sm, "Fly", FlyClip());
                 State(sm, "Crash", clips["Death01"]).speed = 1.6f; State(sm, "Paint", PaintClip()); State(sm, "Hang", HangClip());
             });
-            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Gear(go, a, things); SprayCan(go, a);
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, Out + "Hero.prefab");
+            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Coats(go); Gear(go, a, things); SprayCan(go, a);
+            var prefab = Fresh(go, "Hero");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
         }
@@ -527,6 +527,7 @@ namespace NeonDash.EditorTools
             }
             MeshRenderer Driver(float x, float y, float z, float t = 0.2f) => people.Pose("Driving_Loop", t, new Vector3(x, y, z), 0f, 0.92f);
             var set = Asset(Data + "Obstacles_Karachi.asset", ScriptableObject.CreateInstance<ObstacleSet>);
+            var nakaKit = LoadKit(Art + "ND_Naka.fbx");
             var rick = new[] { "RickshawBlue", "RickshawGreen", "RickshawYellow" }.Select((n, i) => Make(n, Driver(0f, 0.28f, 0.12f, 0.1f + 0.2f * i))).ToArray();
             ObstacleType T(string name, GameObject[] v, PassBy pass, Motions m, float halfWidth, float halfLength, float bottom, float top, float weight, float from) =>
                 new ObstacleType { name = name, variants = v, pass = pass, motions = m, halfWidth = halfWidth, halfLength = halfLength, bottom = bottom, top = top, weight = weight, from = from };
@@ -541,7 +542,9 @@ namespace NeonDash.EditorTools
                 T("Low scaffold", new[] { Make("Scaffold") }, PassBy.Slide, Motions.Parked, 1.1f, 0.35f, 1.1f, 2.7f, 1.8f, 90f),
                 T("Water cans", new[] { Make("WaterCans") }, PassBy.Jump, Motions.Parked, 1.0f, 0.25f, 0f, 0.8f, 1.1f, 0f),
                 T("Fruit crates", new[] { Make("Crates") }, PassBy.Jump, Motions.Parked, 1.05f, 0.32f, 0f, 0.65f, 1.1f, 120f),
+                T("Police naka", new[] { NakaLane("NakaManned", nakaKit, mats, true) }, PassBy.Dodge, Motions.Parked, 1.05f, 1.25f, 0f, 2.6f, 0f, 0f), T("Naka barrier", new[] { NakaLane("NakaBarrier", nakaKit, mats, false) }, PassBy.Dodge, Motions.Parked, 1.05f, 1.25f, 0f, 2.6f, 0f, 0f),
             };
+            foreach (var t in set.types) t.arrests = t.name.Contains("aka");
             if (set.patterns.Length == 0) set.patterns = Patterns();     // hand-made changes survive a rebuild
             EditorUtility.SetDirty(set);
             return set;
@@ -555,7 +558,7 @@ namespace NeonDash.EditorTools
             track.chunks = chunks; track.chunkLength = ChunkLength; track.chunksAhead = 5; track.detailUntil = new[] { 56f, 94f }; track.opening = Opening; EditorUtility.SetDirty(track);
 
             PaintSky();
-            var sky = Asset(Mats + "KarachiSky.mat", () => new Material(Shader.Find("Skybox/Panoramic"))); sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + "KarachiSky.png")); EditorUtility.SetDirty(sky);
+            var sky = Asset(Mats + "KarachiSky.mat", () => new Material(Shader.Find("NeonDash/Sky"))); sky.shader = Shader.Find("NeonDash/Sky"); sky.SetVector("_Tint", Vector4.one); sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + "KarachiSky.png")); EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky; RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Hex(0xA9C3DC) * 0.95f; RenderSettings.ambientEquatorColor = Hex(0xC9B79C) * 0.8f; RenderSettings.ambientGroundColor = Hex(0x8C7A64) * 0.75f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 45f; RenderSettings.fogEndDistance = 205f;
@@ -585,12 +588,13 @@ namespace NeonDash.EditorTools
             var parts = hero.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.name);
             GameObject Part(string n) => parts.First(p => p.Value == n).Key.gameObject;
             Wire(powers, ("motor", motor), ("flow", flow), ("obstacles", field), ("pickups", pickups), ("catalog", catalog), ("shield", Part("WornShield")), ("jetpack", Part("WornJetpack")), ("magnet", Part("WornMagnet")), ("flames", Part("Flames").GetComponent<ParticleSystem>()), ("wind", Wind(player.transform)));
+            var sky2 = BuildWeather(systems, motor, flow, sun, hero, out var weather);
             Wire(pickups, ("runner", motor), ("flow", flow), ("powers", powers), ("coinMesh", things["Coin"].GetComponent<MeshFilter>().sharedMesh), ("coinMaterial", mats["K_Gloss"]), ("sparkle", Sparkle(pickups.transform)));
             WireAll(pickups, "powerPrefabs", PowerUps.Skip(1).Select(n => things[n]));
-            Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers));
+            Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers), ("weather", weather));
             Wire(systems.AddComponent<GraphicsLevel>(), ("view", cam), ("sun", sun));
-            Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers));
-            BuildUi(flow, motor, score, powers, sound, catalog, hero.GetComponent<OutfitView>());
+            Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers), ("weather", weather), ("sky", sky2));
+            BuildUi(flow, motor, score, powers, sound, catalog, hero.GetComponent<OutfitView>(), weather, field);
             var hud = UnityEngine.Object.FindAnyObjectByType<RunHud>(FindObjectsInactive.Include); Wire(hud, ("police", chaser)); var late = new SerializedObject(hud); late.FindProperty("cardDelay").floatValue = 4.2f; late.ApplyModifiedPropertiesWithoutUndo();     // the catch is seen first
             Canvas.ForceUpdateCanvases(); EditorSceneManager.SaveScene(scene, ScenePath);
             // Karachi is the game now; the neon city stays in the build as a second environment.

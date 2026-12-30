@@ -7,6 +7,10 @@ namespace NeonDash
     public sealed class OutfitView : MonoBehaviour
     {
         [SerializeField] ShopCatalog catalog;
+        [SerializeField, Tooltip("In the order of the Coat enum, without None.")] GameObject[] coats;
+        [SerializeField] SkinnedMeshRenderer clothes;
+        [SerializeField, Tooltip("The clothes without what each coat hides, in the same order.")] Mesh[] under;
+        Mesh full;
         readonly List<Material> cloth = new List<Material>(), trim = new List<Material>();
         int shown = -1;
 
@@ -19,7 +23,16 @@ namespace NeonDash
 
         void OnEnable() { Save.Changed += Refresh; Refresh(); }
         void OnDisable() => Save.Changed -= Refresh;
-        void Refresh() => Show(Save.Data.outfit);
+        void Refresh() { Show(Save.Data.outfit); Show((Coat)Save.Data.coat); }
+
+        /// <summary>Also used by the shop to try a coat on before buying.</summary>
+        public void Show(Coat coat)
+        {
+            if (full == null) full = clothes.sharedMesh;      // here and not in Awake: the menu may ask first
+            for (int i = 0; i < coats.Length; i++) if (coats[i].activeSelf != (i + 1 == (int)coat)) coats[i].SetActive(i + 1 == (int)coat);
+            var wanted = coat == Coat.None ? full : under[(int)coat - 1]; if (clothes.sharedMesh == wanted) return;
+            var bounds = clothes.localBounds; clothes.sharedMesh = wanted; clothes.localBounds = bounds;
+        }
 
         /// <summary>Also used by the shop to try something on before buying.</summary>
         public void Show(int item)

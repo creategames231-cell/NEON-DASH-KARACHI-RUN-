@@ -19,6 +19,7 @@ namespace NeonDash
         [Header("Collision box (metres)")] public float halfWidth = 0.6f, halfLength = 0.5f, bottom = 0f, top = 1f;
         [Min(0f)] public float weight = 1f;
         [Tooltip("Metres run before it first appears."), Min(0f)] public float from;
+        [Tooltip("Part of a police naka: whoever runs into it is arrested at once. Never placed at random.")] public bool arrests;
     }
 
     /// <summary>What a pattern asks for in one lane: letters are listed at ObstaclePattern.rows.</summary>
@@ -47,6 +48,9 @@ namespace NeonDash
 
         [Header("Patterns")] public ObstaclePattern[] patterns = new ObstaclePattern[0];
         [Tooltip("Chance that a pattern starts instead of a loose row."), Range(0f, 1f)] public float patternShare = 0.22f;
+        [Header("Police naka")][Tooltip("Metres before the first one.")] public float firstNaka = 380f;
+        [Tooltip("Metres between them, least and most.")] public Vector2 nakaGap = new Vector2(450f, 700f);
+        [Tooltip("Seconds of free road before one."), Min(1f)] public float nakaRoom = 2.1f;
         [Header("Coins and power-ups")][Range(0f, 1f)] public float coinShare = 0.72f;
         public float firstPowerUp = 130f;
         [Tooltip("Metres between power-ups, least and most.")] public Vector2 powerUpGap = new Vector2(230f, 380f);

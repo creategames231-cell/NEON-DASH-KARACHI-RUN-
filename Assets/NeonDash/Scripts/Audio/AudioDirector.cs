@@ -11,24 +11,26 @@ namespace NeonDash
         [SerializeField] ObstacleField obstacles;
         [SerializeField] PickupField pickups;
         [SerializeField] RunnerPowers powers;
+        [SerializeField, Tooltip("Optional: rain, and the thunder after a flash.")] WeatherDirector weather;
+        [SerializeField] WeatherView sky;
         [Header("Music")]
         [SerializeField] AudioClip menuMusic;
         [SerializeField] AudioClip runMusic;
         [Header("Loops")]
         [SerializeField] AudioClip street;
-        [SerializeField] AudioClip engine, jet;
+        [SerializeField] AudioClip engine, jet, rain;
         [Header("Effects")]
         [SerializeField] AudioClip coin;
-        [SerializeField] AudioClip jump, slide, land, stepA, stepB, crash, power, powerEnd, shieldBreak, boost, horn, click, buy;
+        [SerializeField] AudioClip jump, slide, land, stepA, stepB, crash, power, powerEnd, shieldBreak, boost, horn, click, buy, whistle, thunder;
 
-        AudioSource menuSource, runSource, streetSource, engineSource, jetSource;
+        AudioSource menuSource, runSource, streetSource, engineSource, jetSource, rainSource;
         readonly AudioSource[] voices = new AudioSource[10];
         int voice, streak; float lastCoin, stepIn; bool left;
-        VerticalPhase phase; Transform honked;
+        VerticalPhase phase; Transform honked; float thunderIn;
 
         void Awake()
         {
-            menuSource = Loop(menuMusic); runSource = Loop(runMusic); streetSource = Loop(street); engineSource = Loop(engine); jetSource = Loop(jet);
+            menuSource = Loop(menuMusic); runSource = Loop(runMusic); streetSource = Loop(street); engineSource = Loop(engine); jetSource = Loop(jet); rainSource = Loop(rain);
             for (int i = 0; i < voices.Length; i++) { voices[i] = gameObject.AddComponent<AudioSource>(); voices[i].playOnAwake = false; voices[i].spatialBlend = 0f; }
         }
 
@@ -39,12 +41,12 @@ namespace NeonDash
 
         void OnEnable()
         {
-            flow.StateChanged += OnState; pickups.CoinTaken += OnCoin; powers.Timers.Started += OnPower; powers.Timers.Ended += OnPowerEnd; powers.ShieldBroke += OnShield; obstacles.Knocked += OnKnock;
+            flow.StateChanged += OnState; pickups.CoinTaken += OnCoin; powers.Timers.Started += OnPower; powers.Timers.Ended += OnPowerEnd; powers.ShieldBroke += OnShield; obstacles.Knocked += OnKnock; sky.Flashed += OnFlash;
         }
 
         void OnDisable()
         {
-            flow.StateChanged -= OnState; pickups.CoinTaken -= OnCoin; powers.Timers.Started -= OnPower; powers.Timers.Ended -= OnPowerEnd; powers.ShieldBroke -= OnShield; obstacles.Knocked -= OnKnock;
+            flow.StateChanged -= OnState; pickups.CoinTaken -= OnCoin; powers.Timers.Started -= OnPower; powers.Timers.Ended -= OnPowerEnd; powers.ShieldBroke -= OnShield; obstacles.Knocked -= OnKnock; sky.Flashed -= OnFlash;
         }
 
         void Play(AudioClip c, float volume = 1f, float pitch = 1f, float pan = 0f)
@@ -56,6 +58,10 @@ namespace NeonDash
         // Called by the buttons.
         public void Click() => Play(click, 0.7f);
         public void Buy() => Play(buy, 0.9f);
+
+        /// <summary>The officer at the naka has seen him.</summary>
+        public void Whistle() => Play(whistle, 0.7f);
+        void OnFlash() => thunderIn = Random.Range(0.5f, 1.4f);
 
         void OnState(GameState s)
         {
@@ -82,6 +88,8 @@ namespace NeonDash
             Fade(menuSource, state == GameState.Menu ? music : 0f, dt * 1.6f);
             Fade(runSource, state == GameState.Menu ? 0f : music * (running || state == GameState.Ready ? 0.85f : 0.3f), dt * 1.6f);
             Fade(streetSource, sound * (state == GameState.Menu ? 0.35f : 0.28f), dt);
+            Fade(rainSource, weather.Current == Weather.Rain ? sound * (state == GameState.Menu ? 0.3f : 0.42f) : 0f, dt);
+            if (thunderIn > 0f && (thunderIn -= dt) <= 0f) Play(thunder, 0.75f, Random.Range(0.9f, 1.1f));
             Fade(jetSource, running && powers.Timers.Has(PowerUp.Jetpack) ? sound * 0.6f : 0f, dt * 4f);
 
             float loud = 0f; var near = obstacles.NearestMoving;

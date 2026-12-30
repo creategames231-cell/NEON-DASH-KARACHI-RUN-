@@ -13,10 +13,13 @@ namespace NeonDash
         public int outfit;
         [Tooltip("Jetpacks bought and not used yet.")] public int jets;
         [Tooltip("Set once older progress has been given its jetpacks.")] public bool jetsGiven;
+        [Tooltip("One bit per coat, in the order of Coat. The first means none.")] public int coats = 1;
+        [Tooltip("Worn over the outfit: a Coat.")] public int coat;
         public float music = 0.7f, sound = 0.9f;
         [Tooltip("-1 until the player chooses.")] public int graphics = -1;
 
         public bool Owns(int item) => (owned & (1 << item)) != 0;
+        public bool Owns(Coat c) => (coats & (1 << (int)c)) != 0;
     }
 
     /// <summary>Loads and stores <see cref="SaveData"/> as one JSON string.</summary>
@@ -47,6 +50,7 @@ namespace NeonDash
             if (!d.jetsGiven) { d.jets += d.upgrades[(int)PowerUp.Jetpack]; d.jetsGiven = true; }
             d.owned |= 1;
             if (!d.Owns(d.outfit)) d.outfit = 0;
+            d.coats |= 1; if (d.coat < 0 || d.coat > (int)Coat.Jacket || !d.Owns((Coat)d.coat)) d.coat = 0;
             if (Slot == Key) d.bestDistance = Mathf.Max(d.bestDistance, PlayerPrefs.GetInt(OldBest, 0));
             return d;
         }

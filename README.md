@@ -21,6 +21,10 @@ Enter or Space also starts a run from the menu.
 - **Police chase:** the officer (black shirt and beret, light brown trousers) follows for the first seconds, then drops out of the picture. A hit makes the hero stumble and brings the officer back close behind; without another hit he falls back again. The third hit ends the run: he lifts the hero on his shoulder and carries him off. He does not copy the hero: he hops and ducks only for obstacles in his own path. 260 m without a hit win one back. Tuning: `PoliceChaser` on `Prefabs/Karachi/Police.prefab` (defaults in `ChaseRules.cs`).
 - **Power-ups:** Magnet (pulls coins in), Shield (survives one hit), Double Coins, Speed Chai (faster, smashes through), Jetpack (flies above the traffic past a trail of coins). Each has five upgrades in the shop (they last longer). Jetpacks can also be bought there (200 coins, up to 9) and used at any moment of a run with the button at the bottom right or the F key.
 - **Outfits:** six kameez colours, bought with coins.
+- **Weather:** clear, hot, rain (wet road, thunder) or cold (haze, breath). Chosen before each run and shown in the menu and after a run, so the player can dress for it. When the game is online it knows Karachi's real weather (Open-Meteo, only the city's fixed position is sent) and often uses it, marked LIVE. Offline it uses its own mix. The first two runs are always dry. `WeatherRules`, `LiveWeather`, `WeatherDirector`, `WeatherView`.
+- **Coats:** raincoat (600) and winter jacket (900), worn over any outfit. Rain without the raincoat: slower lane changes that slide too far. Cold without the jacket: lower jumps, slower. A coat on a hot day: slower. The right coat takes all of that away and gives 25% more coins. Every obstacle stays passable without one (tested).
+- **Police naka:** from about 400 m, then every 450 to 700 m. Two lanes are shut, one is open. A whistle and a sign with the open lane come at least 60 m before it. Running into it ends the run at once ("CAUGHT!"), unless a shield, Speed Chai or the jetpack protects him.
+- **Busy hours:** by Karachi's clock (Monday to Saturday, 8 to 10 and 17 to 20) more of the traffic moves. This is the clock, not live traffic data.
 - **Settings:** music, sound, and low / medium / high graphics. Phones start on medium.
 
 `Run.unity` is the first environment, the neon city. It still works but has no obstacles.
@@ -34,6 +38,7 @@ Enter or Space also starts a run from the menu.
 | `Assets/NeonDash/Scripts/Obstacles` | Obstacle types, row planner, pools, movement and collision |
 | `Assets/NeonDash/Scripts/Track` | Endless track streaming, pedestrians |
 | `Assets/NeonDash/Scripts/Pickups` | Coins, power-ups and their effects, score |
+| `Assets/NeonDash/Scripts/Weather` | Weather rules, live weather, light, rain and fog |
 | `Assets/NeonDash/Scripts/Meta` | Saved progress, shop, outfits |
 | `Assets/NeonDash/Scripts/Audio` | Music, ambience and effects |
 | `Assets/NeonDash/Scripts/UI` | Menu, shop, settings, HUD, pause and game over |
@@ -52,6 +57,8 @@ Enter or Space also starts a run from the menu.
    His skin, hair and eye shaders are in `Assets/NeonDash/Art/Characters/Hero/Shaders`.
    Run, jump and slide: put Mixamo's "Running", running "Jump" and "Running Slide" (X Bot, FBX for Unity, with skin, 60 fps) in `Assets/NeonDash/Art/Characters/Animations/Mixamo` as `Running.fbx`, `Running_Jump.fbx` and `Running_Slide.fbx`. Without them the builder keeps the clips made earlier.
    Police officer: `blender --background --python Blender/karachi_police.py -- <project>/Assets/NeonDash/Art/Characters/Police` (MPFB too).
+   Raincoat and jacket: `blender --background Blender/ND_Hero.blend --factory-startup --python Blender/hero_coats.py -- <project>/Assets/NeonDash/Art/Characters/Hero`. `ND_Hero.blend` is written by `karachi_boy.py`.
+   Police naka: `blender --background --factory-startup --python Blender/naka_kit.py -- <project>`; its board is `Blender/signs/naka_board.html`.
 4. Coins and power-ups: `blender --background --factory-startup --python Blender/pickups_kit.py -- <project>`
 5. Menu art and icon: `node Blender/ui/build_ui.mjs <ffmpeg>`
 6. Music and sounds: `node Blender/audio/synth.mjs <ffmpeg>`
@@ -71,6 +78,7 @@ Tests: Window > General > Test Runner > EditMode.
 - Road, paving, wall and stone textures: Poly Haven (CC0)
 - Hero and police officer base bodies, hair, shoes and the uniform's cut: MakeHuman / MPFB (CC0)
 - Urdu lettering: Noto Nastaliq Urdu (SIL Open Font License)
+- Live weather: Open-Meteo.com (CC BY 4.0). The free service is for non-commercial use: before the game earns money, take their paid plan or another service.
 - Menu font: Lilita One (SIL Open Font License, text next to the font)
 - Music and sound effects: made for this game by `Blender/audio/synth.mjs`
 

@@ -14,6 +14,8 @@ namespace NeonDash
         public float Speed { get; private set; }
         /// <summary>1 normally, more while boosted.</summary>
         public float SpeedFactor { get; set; } = 1f;
+        /// <summary>How the weather and his clothes let him move in this run.</summary>
+        public Handling Handling { get; private set; } = Handling.Normal;
         /// <summary>Metres run. Unaffected by world origin shifts.</summary>
         public float Distance { get; private set; }
         public LaneMover Lanes { get; private set; }
@@ -32,10 +34,17 @@ namespace NeonDash
 
         void ResetRun()
         {
-            Lanes = new LaneMover(config.laneWidth, config.laneChangeTime);
-            Vertical = new VerticalMover(config.jumpHeight, config.jumpTime, config.slideTime, config.commandBuffer);
+            Movers();
             Speed = Distance = 0f; SpeedFactor = 1f; SinceStumble = 99f;
             transform.position = Vector3.zero;
+        }
+
+        /// <summary>Set before a run starts. A lower jump is also a shorter one: the pull of the earth stays the same.</summary>
+        public void Handle(Handling h) { Handling = h; Movers(); }
+        void Movers()
+        {
+            Lanes = new LaneMover(config.laneWidth, config.laneChangeTime * Handling.laneTime, Handling.slip);
+            Vertical = new VerticalMover(config.jumpHeight * Handling.jump, config.jumpTime * Mathf.Sqrt(Handling.jump), config.slideTime, config.commandBuffer);
         }
 
         void OnCommand(RunnerCommand c)
@@ -52,7 +61,7 @@ namespace NeonDash
             if (flow.State == GameState.GameOver) { Speed = 0f; Vertical.Tick(Time.deltaTime); Place(0f); return; }
             if (flow.State != GameState.Running) return;
             float dt = Time.deltaTime; SinceStumble += dt;
-            Speed = Mathf.MoveTowards(Speed, config.SpeedAt(Distance) * SpeedFactor, config.startSpeed / config.launchTime * dt);
+            Speed = Mathf.MoveTowards(Speed, config.SpeedAt(Distance) * SpeedFactor * Handling.speed, config.startSpeed / config.launchTime * dt);
             float step = Speed * dt;
             Distance += step;
             Lanes.Tick(dt);
