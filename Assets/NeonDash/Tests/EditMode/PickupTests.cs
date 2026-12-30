@@ -95,5 +95,26 @@ namespace NeonDash.Tests
         }
 
         [Test] public void ScoreAddsUp() => Assert.AreEqual(100 + 10 * 5 + 2 * 25, RunScore.Points(100, 10, 2));
+
+        [Test] public void JetpacksAreBoughtUpToTheLimit()
+        {
+            var c = ScriptableObject.CreateInstance<ShopCatalog>(); var d = new SaveData { coins = c.jetPrice * 2 - 1 };
+            Assert.IsTrue(c.TryBuyJet(d)); Assert.AreEqual(1, d.jets); Assert.AreEqual(c.jetPrice - 1, d.coins);
+            Assert.IsFalse(c.TryBuyJet(d)); Assert.AreEqual(1, d.jets); Assert.AreEqual(c.jetPrice - 1, d.coins);
+            d.coins = 100000; d.jets = c.maxJets; Assert.IsFalse(c.TryBuyJet(d)); Assert.AreEqual(100000, d.coins);
+            Object.DestroyImmediate(c);
+        }
+
+        [Test] public void OlderProgressGetsItsJetpacksOnce()
+        {
+            const string slot = "neondash.test";
+            try
+            {
+                PlayerPrefs.SetString(slot, "{\"coins\":40,\"upgrades\":[1,0,0,0,2],\"owned\":1}");
+                Save.UseSlot(slot); Assert.AreEqual(2, Save.Data.jets); Assert.AreEqual(2, Save.Data.upgrades[4]); Assert.AreEqual(40, Save.Data.coins);
+                Save.Data.jets--; Save.Keep(); Save.UseSlot(slot); Assert.AreEqual(1, Save.Data.jets);
+            }
+            finally { PlayerPrefs.DeleteKey(slot); Save.UseSlot(null); }
+        }
     }
 }

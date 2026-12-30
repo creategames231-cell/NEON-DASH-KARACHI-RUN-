@@ -210,6 +210,9 @@ namespace NeonDash.EditorTools
             var toast = Label("Toast", play, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(900, 120), "", 92, gold, TextAnchor.MiddleCenter, true); toast.rectTransform.pivot = mid; toast.gameObject.SetActive(false);
             var hint = Pic("Hint", play, low, new Vector2(0, 60), new Vector2(880, 96), "plate", dark); Label("Keys", hint.transform, mid, Vector2.zero, new Vector2(860, 60), "Swipe  or  A / D  lanes    SPACE  jump    S  slide", 34, Color.white);
 
+            var fly = Press("Fly", play, new Vector2(1f, 0f), new Vector2(-30, 70), new Vector2(176, 176), "btn_gold", "", 40, "jetpack"); On(fly, hud.Fly); fly.transform.Find("Icon").GetComponent<Image>().color = Color.white; ((RectTransform)fly.transform.Find("Icon")).sizeDelta = Vector2.one * 128f;
+            var flyCount = Label("Count", fly.transform, new Vector2(1f, 0f), new Vector2(-14, 12), new Vector2(80, 50), "x1", 46, Color.white, TextAnchor.MiddleRight, true); var flyKey = Label("Key", fly.transform, tl, new Vector2(16, -8), new Vector2(50, 46), "F", 38, ink, TextAnchor.MiddleLeft); fly.gameObject.SetActive(false);
+
             // ---- pause and game over
             var panel = Full("Card Screen", root.transform); var shade = panel.gameObject.AddComponent<Image>(); shade.color = new Color(0.02f, 0.06f, 0.04f, 0.55f);
             var card = Pic("Card", panel, mid, Vector2.zero, new Vector2(700, 610), "panel", null, true); Pic("Band", card.transform, top, new Vector2(0, -12), new Vector2(676, 128), "band"); var strip = Strip(card.transform, new Vector2(0, -140), 676);
@@ -219,7 +222,7 @@ namespace NeonDash.EditorTools
             On(Press("Restart", card.transform, low, new Vector2(-88, 50), new Vector2(424, 124), "btn_red", "RUN AGAIN", 52), hud.Restart); On(Press("Home", card.transform, low, new Vector2(222, 50), new Vector2(156, 124), "btn_gold", "", 50, "home"), hud.Home);
             RectTransform Strip(Transform parent, Vector2 pos, float width) { var i = Rect("Strip", parent, top, pos, new Vector2(width, 22)).gameObject.AddComponent<Image>(); i.sprite = Sprite("strip"); i.type = Image.Type.Tiled; i.pixelsPerUnitMultiplier = 1.45f; i.raycastTarget = false; return i.rectTransform; }
 
-            Wire(hud, ("flow", flow), ("runner", motor), ("score", score), ("powers", powers), ("play", play.gameObject), ("hint", hint.gameObject), ("points", points), ("metres", metres), ("coins", coins), ("toast", toast), ("panel", panel.gameObject), ("resumeButton", resume.gameObject), ("card", card.rectTransform), ("title", title), ("result", result), ("resultLine", line), ("resultBest", best));
+            Wire(hud, ("flow", flow), ("runner", motor), ("score", score), ("powers", powers), ("play", play.gameObject), ("hint", hint.gameObject), ("points", points), ("metres", metres), ("coins", coins), ("toast", toast), ("flyButton", fly.gameObject), ("flyKey", flyKey.gameObject), ("flyCount", flyCount), ("panel", panel.gameObject), ("resumeButton", resume.gameObject), ("card", card.rectTransform), ("title", title), ("result", result), ("resultLine", line), ("resultBest", best));
             WireAll(hud, "powerRows", rows); WireAll(hud, "powerBars", bars); panel.gameObject.SetActive(false); play.gameObject.SetActive(false);
 
             // ---- main menu
@@ -245,11 +248,16 @@ namespace NeonDash.EditorTools
             List<Text> prices = new List<Text>(), infos = new List<Text>(), wearText = new List<Text>(); List<Image> pips = new List<Image>(), buys = new List<Image>(), wears = new List<Image>();
             for (int i = 0; i < PowerTimers.Kinds; i++)
             {
-                var row = Pic("Row_" + PowerUps[i + 1], pageP, top, new Vector2(0, -i * 128), new Vector2(884, 118), "plate", Hex(0xF1E6C8)); Pic("Icon", row.transform, left, new Vector2(18, 0), Vector2.one * 92f, "icon_" + Icons[i + 1]);
-                Label("Name", row.transform, tl, new Vector2(130, -14), new Vector2(360, 48), catalog.powers[i].name, 42, ink, TextAnchor.MiddleLeft); infos.Add(Label("Time", row.transform, tl, new Vector2(500, -16), new Vector2(110, 44), "8 s", 34, green, TextAnchor.MiddleRight));
-                for (int p = 0; p < catalog.MaxLevel; p++) pips.Add(Pic("Level", row.transform, tl, new Vector2(130 + p * 96, -74), new Vector2(86, 22), "plate", null, false, 3f));
-                var b = Press("Buy", row.transform, rightMid, new Vector2(-16, 0), new Vector2(218, 92), "btn_gold", "150", 40, "coin"); UnityEventTools.AddIntPersistentListener(b.onClick, menu.Upgrade, i); b.transform.Find("Icon").GetComponent<Image>().color = Color.white; prices.Add(b.transform.Find("Text").GetComponent<Text>()); buys.Add(b.GetComponent<Image>());
+                var row = Pic("Row_" + PowerUps[i + 1], pageP, top, new Vector2(0, -i * 109), new Vector2(884, 102), "plate", Hex(0xF1E6C8)); Pic("Icon", row.transform, left, new Vector2(18, 0), Vector2.one * 82f, "icon_" + Icons[i + 1]);
+                Label("Name", row.transform, tl, new Vector2(130, -8), new Vector2(360, 48), catalog.powers[i].name, 42, ink, TextAnchor.MiddleLeft); infos.Add(Label("Time", row.transform, tl, new Vector2(500, -10), new Vector2(110, 44), "8 s", 30, green, TextAnchor.MiddleRight));
+                for (int p = 0; p < catalog.MaxLevel; p++) pips.Add(Pic("Level", row.transform, tl, new Vector2(130 + p * 96, -65), new Vector2(86, 20), "plate", null, false, 3f));
+                var b = Press("Buy", row.transform, rightMid, new Vector2(-16, 0), new Vector2(218, 86), "btn_gold", "150", 40, "coin"); UnityEventTools.AddIntPersistentListener(b.onClick, menu.Upgrade, i); b.transform.Find("Icon").GetComponent<Image>().color = Color.white; prices.Add(b.transform.Find("Text").GetComponent<Text>()); buys.Add(b.GetComponent<Image>());
             }
+            // one jetpack to use at any moment, apart from the ones found on the road
+            var jetRow = Pic("Row_OwnJet", pageP, top, new Vector2(0, -5 * 109), new Vector2(884, 102), "plate", Hex(0xBFE3F2)); Pic("Icon", jetRow.transform, left, new Vector2(18, 0), Vector2.one * 82f, "icon_jetpack");
+            Label("Name", jetRow.transform, tl, new Vector2(130, -8), new Vector2(360, 48), "Buy a Jetpack", 42, ink, TextAnchor.MiddleLeft); Label("How", jetRow.transform, tl, new Vector2(130, -56), new Vector2(480, 36), "Tap its button in a run to fly", 28, green, TextAnchor.MiddleLeft);
+            var jetCount = Label("Count", jetRow.transform, tl, new Vector2(500, -8), new Vector2(110, 48), "x0", 42, green, TextAnchor.MiddleRight);
+            var jetBuy = Press("Buy", jetRow.transform, rightMid, new Vector2(-16, 0), new Vector2(218, 86), "btn_gold", "200", 40, "coin"); On(jetBuy, menu.BuyJet); jetBuy.transform.Find("Icon").GetComponent<Image>().color = Color.white;
             for (int i = 0; i < catalog.outfits.Length; i++)
             {
                 var tile = Pic("Outfit_" + i, pageO, tl, new Vector2(8 + i % 3 * 298, -(i / 3) * 322), new Vector2(286, 310), "plate", Hex(0xF1E6C8)); var o = catalog.outfits[i];
@@ -272,7 +280,7 @@ namespace NeonDash.EditorTools
             Label("Credits", desk, low, new Vector2(0, 34), new Vector2(780, 60), "Animations: Quaternius    Textures: Poly Haven    Body: MakeHuman", 24, brown);
 
             Wire(menu, ("flow", flow), ("sound", sound), ("catalog", catalog), ("hero", hero), ("menu", menuRoot.gameObject), ("home", home.gameObject), ("shop", shop.gameObject), ("settings", settings.gameObject), ("wallet", wallet), ("best", bestM), ("powersPage", pageP.gameObject), ("outfitsPage", pageO.gameObject),
-                ("powersTab", tabP.GetComponent<Image>()), ("outfitsTab", tabO.GetComponent<Image>()), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")), ("music", music), ("effects", effects));
+                ("jetPrice", jetBuy.transform.Find("Text").GetComponent<Text>()), ("jetCount", jetCount), ("jetButton", jetBuy.GetComponent<Image>()), ("powersTab", tabP.GetComponent<Image>()), ("outfitsTab", tabO.GetComponent<Image>()), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")), ("music", music), ("effects", effects));
             WireAll(menu, "powerPrices", prices); WireAll(menu, "powerInfo", infos); WireAll(menu, "outfitPrices", wearText); WireAll(menu, "powerPips", pips); WireAll(menu, "powerButtons", buys); WireAll(menu, "outfitButtons", wears); WireAll(menu, "levels", lv);
             pocket.transform.SetAsLastSibling(); shop.gameObject.SetActive(false); settings.gameObject.SetActive(false); pageO.gameObject.SetActive(false);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

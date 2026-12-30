@@ -18,6 +18,9 @@ namespace NeonDash
         [SerializeField] Text points, metres, coins, toast;
         [SerializeField, Tooltip("In the order of the PowerUp enum.")] GameObject[] powerRows;
         [SerializeField] Image[] powerBars;
+        [Tooltip("Flies with a bought jetpack. Only there when he has one."), SerializeField] GameObject flyButton;
+        [SerializeField] GameObject flyKey;
+        [SerializeField] Text flyCount;
         [Header("Card")]
         [SerializeField] GameObject panel;
         [SerializeField] GameObject resumeButton;
@@ -25,7 +28,7 @@ namespace NeonDash
         [SerializeField] Text title, result, resultLine, resultBest;
         [SerializeField, Tooltip("Seconds the end of the run is shown before the card covers it.")] float cardDelay;
 
-        int shownPoints = -1, shownMetres = -1, shownCoins = -1;
+        int shownPoints = -1, shownMetres = -1, shownCoins = -1, shownJets = -1;
         float toastLeft, coinPop, cardIn;
 
         void OnEnable() { flow.StateChanged += OnState; powers.Timers.Started += OnPower; powers.ShieldBroke += OnShield; if (police != null) police.Stumbled += OnStumble; OnState(flow.State); }
@@ -40,6 +43,9 @@ namespace NeonDash
         {
             var k = UnityEngine.InputSystem.Keyboard.current;
             if (k != null && flow.State == GameState.GameOver && (k.enterKey.wasPressedThisFrame || k.rKey.wasPressedThisFrame)) flow.Restart();
+            if (k != null && k.fKey.wasPressedThisFrame) Fly();
+            bool can = powers.CanFly; if (flyButton.activeSelf != can) { flyButton.SetActive(can); flyKey.SetActive(!Application.isMobilePlatform); }
+            if (can && Save.Data.jets != shownJets) flyCount.text = "x" + (shownJets = Save.Data.jets);
             var tap = UnityEngine.InputSystem.Pointer.current;                // whoever has seen the end often enough taps it away
             if (cardIn > 0f && ((cardIn -= Time.deltaTime) <= 0f || (cardIn < cardDelay - 0.7f && tap != null && tap.press.wasPressedThisFrame))) { cardIn = 0f; panel.SetActive(true); }
             // Text is only rebuilt when a number really changes.
@@ -81,6 +87,7 @@ namespace NeonDash
         }
 
         // Button targets
+        public void Fly() => powers.UseJet();
         public void Pause() => flow.TogglePause();
         public void Restart() => flow.Restart();
         public void Home() => flow.GoToMenu();

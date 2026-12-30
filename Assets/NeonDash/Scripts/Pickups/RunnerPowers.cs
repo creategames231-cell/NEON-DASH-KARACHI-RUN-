@@ -35,6 +35,16 @@ namespace NeonDash
 
         public void Take(PowerUp kind) => Timers.Start(kind, catalog.Seconds(kind, Save.Data));
 
+        /// <summary>A bought jetpack can be used now.</summary>
+        public bool CanFly => flow.State == GameState.Running && Save.Data.jets > 0 && !Timers.Has(PowerUp.Jetpack);
+
+        /// <summary>Uses up one bought jetpack.</summary>
+        public bool UseJet()
+        {
+            if (!CanFly) return false;
+            Save.Data.jets--; Save.Keep(); Take(PowerUp.Jetpack); return true;
+        }
+
         void Update()
         {
             if (flow.State != GameState.Running) return;

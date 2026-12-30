@@ -18,6 +18,8 @@ namespace NeonDash
         [SerializeField] Image powersTab, outfitsTab;
         [SerializeField] Text[] powerPrices, powerInfo, outfitPrices;
         [SerializeField] Image[] powerPips, powerButtons, outfitButtons;
+        [SerializeField] Text jetPrice, jetCount;
+        [SerializeField] Image jetButton;
         [SerializeField] Sprite buyable, tooDear, chosen;
         [Header("Settings")]
         [SerializeField] Slider music;
@@ -58,9 +60,11 @@ namespace NeonDash
                 int cost = catalog.NextCost((PowerUp)i, d);
                 powerPrices[i].text = cost < 0 ? "MAX" : cost.ToString("N0");
                 powerButtons[i].sprite = cost < 0 ? chosen : d.coins >= cost ? buyable : tooDear;
-                powerInfo[i].text = catalog.Seconds((PowerUp)i, d).ToString("0") + " s";
+                powerInfo[i].text = catalog.Seconds((PowerUp)i, d).ToString("0.#") + " s" + (cost < 0 ? "" : "  >  " + (catalog.Seconds((PowerUp)i, d) + catalog.powers[i].extraPerLevel).ToString("0.#") + " s");     // what the money buys: more seconds
                 for (int p = 0; p < catalog.MaxLevel; p++) powerPips[i * catalog.MaxLevel + p].color = p < d.upgrades[i] ? new Color32(0x15, 0x95, 0x52, 255) : new Color32(0xD5, 0xCB, 0xB2, 255);
             }
+            bool full = d.jets >= catalog.maxJets;
+            jetCount.text = "x" + d.jets; jetPrice.text = full ? "FULL" : catalog.jetPrice.ToString("N0"); jetButton.sprite = full ? chosen : d.coins >= catalog.jetPrice ? buyable : tooDear;
             for (int i = 0; i < outfitPrices.Length; i++)
             {
                 bool own = d.Owns(i), on = d.outfit == i;
@@ -85,6 +89,8 @@ namespace NeonDash
         }
 
         public void Upgrade(int kind) { if (catalog.TryUpgrade((PowerUp)kind, Save.Data)) { sound.Buy(); Save.Write(); } else sound.Click(); }
+
+        public void BuyJet() { if (catalog.TryBuyJet(Save.Data)) { sound.Buy(); Save.Write(); } else sound.Click(); }
 
         public void Wear(int item)
         {

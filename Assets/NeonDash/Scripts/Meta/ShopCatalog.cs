@@ -13,6 +13,8 @@ namespace NeonDash
         [Tooltip("In the order of the PowerUp enum.")] public PowerInfo[] powers;
         public int[] upgradeCost = { 150, 350, 700, 1200, 2000 };
         public Outfit[] outfits;
+        [Tooltip("Price of one jetpack to use whenever the player likes, and how many he can carry."), Min(0)] public int jetPrice = 200;
+        [Min(1)] public int maxJets = 9;
 
         public int MaxLevel => upgradeCost.Length;
         public float Seconds(PowerUp kind, SaveData d) => powers[(int)kind].seconds + powers[(int)kind].extraPerLevel * Mathf.Clamp(d.upgrades[(int)kind], 0, MaxLevel);
@@ -24,6 +26,12 @@ namespace NeonDash
             int cost = NextCost(kind, d);
             if (cost < 0 || d.coins < cost) return false;
             d.coins -= cost; d.upgrades[(int)kind]++; return true;
+        }
+
+        public bool TryBuyJet(SaveData d)
+        {
+            if (d.jets >= maxJets || d.coins < jetPrice) return false;
+            d.coins -= jetPrice; d.jets++; return true;
         }
 
         /// <summary>Wears an owned outfit, or buys it first.</summary>

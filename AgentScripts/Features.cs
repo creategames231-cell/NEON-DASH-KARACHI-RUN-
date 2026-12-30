@@ -37,6 +37,19 @@ public static class Features
     public static async Task<string> MenusWide() { await Size(1600, 900); return await Menus(); }
     public static async Task<string> MenusTall() { await Size(720, 1560); return await Menus(); }
 
+    // Buys a jetpack in the shop, flies with it by the button in a run, and checks that it is used up and stored.
+    static async Task<string> Jet()
+    {
+        var g = F<GameFlow>(); var m = F<RunnerMotor>(); var p = F<RunnerPowers>(); var s = F<RunScore>(); Fresh(450); F<ObstacleField>().Invulnerable = true; g.GoToMenu(); await Wait(0.5f); string r = $"[{Screen.width}x{Screen.height}] " + Click("Shop"); await Wait(0.2f);
+        r += Click("Row_OwnJet/Buy") + Click("Row_OwnJet/Buy") + Click("Row_OwnJet/Buy"); await Wait(0.1f); r += $"bought {Save.Data.jets} (want 2), coins {Save.Data.coins} (want 50); "; await Shot("jet_shop"); r += Click("Back"); await Wait(0.1f);
+        g.Play(); await Wait(0.4f); r += $"in {g.State} button {(Buttons().Contains("Fly") ? "THERE" : "away")}; "; while (g.State != GameState.Running) await Task.Yield(); await Wait(1f); await Shot("jet_button"); int c0 = s.Coins;
+        r += Click("Fly"); await Wait(1.5f); r += $"flying y {m.Vertical.Y:F2} left {p.Timers.Left(PowerUp.Jetpack):F1}, jets {Save.Data.jets} (want 1), again {p.UseJet()} (want False), button {(Buttons().Contains("Fly") ? "THERE" : "away")}; "; await Shot("jet_fly");
+        while (p.Timers.Has(PowerUp.Jetpack)) await Task.Yield(); await Wait(1f); r += $"down y {m.Vertical.Y:F2}, +{s.Coins - c0} coins, button {(Buttons().Contains("Fly") ? "back" : "MISSING")}; "; await Shot("jet_down"); r += Click("Fly"); await Wait(0.3f); r += $"jets {Save.Data.jets} (want 0), in the air {p.Timers.Has(PowerUp.Jetpack)}; ";
+        g.GoToMenu(); await Wait(0.2f); r += $"stored {JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Slot)).jets}; "; PlayerPrefs.DeleteKey(Slot); return r;
+    }
+    public static async Task<string> JetWide() { await Size(1600, 900); return await Jet(); }
+    public static async Task<string> JetTall() { await Size(720, 1560); string r = await Jet(); await Size(1600, 900); return r; }
+
     // --- the run
     static async Task Go() { F<GameFlow>().Restart(); while (F<GameFlow>().State != GameState.Running) await Task.Yield(); await Wait(0.9f); }
     static async Task<string> Powers()

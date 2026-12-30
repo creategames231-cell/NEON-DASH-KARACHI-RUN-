@@ -19,7 +19,7 @@ Enter or Space also starts a run from the menu.
 - **Score:** 1 a metre, 5 a coin, 25 for everything knocked aside. Coins are banked at the end of a run, on restart and on quitting to the menu.
 - **Start:** in the menu the hero sprays "Karachi" on a parked bus. On Play an officer runs in, the hero flees and the camera swings behind him. `StartScene`, `HeroAnimator.Opening`, `RunnerCamera`; the tag is drawn from `Blender/signs/street_tag.html`.
 - **Police chase:** the officer (black shirt and beret, light brown trousers) follows for the first seconds, then drops out of the picture. A hit makes the hero stumble and brings the officer back close behind; without another hit he falls back again. The third hit ends the run: he lifts the hero on his shoulder and carries him off. He does not copy the hero: he hops and ducks only for obstacles in his own path. 260 m without a hit win one back. Tuning: `PoliceChaser` on `Prefabs/Karachi/Police.prefab` (defaults in `ChaseRules.cs`).
-- **Power-ups:** Magnet (pulls coins in), Shield (survives one hit), Double Coins, Speed Chai (faster, smashes through), Jetpack (flies above the traffic past a trail of coins). Each has five upgrades in the shop.
+- **Power-ups:** Magnet (pulls coins in), Shield (survives one hit), Double Coins, Speed Chai (faster, smashes through), Jetpack (flies above the traffic past a trail of coins). Each has five upgrades in the shop (they last longer). Jetpacks can also be bought there (200 coins, up to 9) and used at any moment of a run with the button at the bottom right or the F key.
 - **Outfits:** six kameez colours, bought with coins.
 - **Settings:** music, sound, and low / medium / high graphics. Phones start on medium.
 

@@ -11,6 +11,8 @@ namespace NeonDash
         [Tooltip("Level of each power-up, in the order of PowerUp.")] public int[] upgrades = new int[PowerTimers.Kinds];
         [Tooltip("One bit per outfit.")] public int owned = 1;
         public int outfit;
+        [Tooltip("Jetpacks bought and not used yet.")] public int jets;
+        [Tooltip("Set once older progress has been given its jetpacks.")] public bool jetsGiven;
         public float music = 0.7f, sound = 0.9f;
         [Tooltip("-1 until the player chooses.")] public int graphics = -1;
 
@@ -41,11 +43,16 @@ namespace NeonDash
             catch (ArgumentException) { Debug.LogWarning("Saved progress could not be read; starting fresh."); }
             d ??= new SaveData();
             if (d.upgrades == null || d.upgrades.Length != PowerTimers.Kinds) Array.Resize(ref d.upgrades, PowerTimers.Kinds);
+            // Before jetpacks could be bought, the shop only sold longer flights, which looked the same. Each of those now also counts as one jetpack.
+            if (!d.jetsGiven) { d.jets += d.upgrades[(int)PowerUp.Jetpack]; d.jetsGiven = true; }
             d.owned |= 1;
             if (!d.Owns(d.outfit)) d.outfit = 0;
             if (Slot == Key) d.bestDistance = Mathf.Max(d.bestDistance, PlayerPrefs.GetInt(OldBest, 0));
             return d;
         }
+
+        /// <summary>Remembers a change in the middle of a run: no disk access and nobody is told, so no frame is lost.</summary>
+        public static void Keep() => PlayerPrefs.SetString(Slot, JsonUtility.ToJson(Data));
 
         public static void Write()
         {
