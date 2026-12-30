@@ -30,6 +30,8 @@ namespace NeonDash
 
         /// <summary>Asked when the runner touches something. True: it is knocked away and the run goes on.</summary>
         public System.Func<bool> Absorb { get; set; }
+        /// <summary>Asked after that, when nothing protected him. True: he only stumbles, the thing is knocked away as well.</summary>
+        public System.Func<bool> Stumble { get; set; }
         public event System.Action<Vector3> Knocked;
         /// <summary>The closest rickshaw driving on this side, for its engine sound. Null when there is none.</summary>
         public Transform NearestMoving { get; private set; }
@@ -103,7 +105,7 @@ namespace NeonDash
                 if (flow.State != GameState.Running || Invulnerable) continue;
                 if (near < reach && far > -reach && Mathf.Abs(ox - x) < type.halfWidth + runnerHalfWidth && feet < type.top - forgiveness && head > type.bottom + forgiveness)
                 {
-                    if (Absorb != null && Absorb())
+                    if ((Absorb != null && Absorb()) || Stumbles(type.name))
                     {
                         float side = ox - x >= 0f ? 1f : -1f; if (Mathf.Abs(ox - x) < 0.1f && i % 2 == 0) side = -1f;
                         flying.Add(new Flying { t = o.t, pool = o.pool, left = 1.1f, velocity = new Vector3(side * 7f, 8f, runner.Speed + 9f), spin = new Vector3(260f, 90f * side, -200f * side) });
@@ -113,6 +115,21 @@ namespace NeonDash
                     flow.Crash();
                 }
             }
+        }
+
+        bool Stumbles(string what) { if (Stumble == null) return false; HitBy = what; return Stumble(); }
+
+        /// <summary>The next parked thing in somebody's way at a point of the road, for the officer. gap: metres to its middle.</summary>
+        public bool Next(float at, float across, float halfWidth, out ObstacleType type, out float gap)
+        {
+            type = null; gap = 30f; float d = runner.Distance, width = runner.Config.laneWidth;
+            foreach (var o in live)
+            {
+                var t = set.types[o.spawn.type]; float to = o.spawn.TrackAt(d) - at;
+                if (o.spawn.motion != Motions.Parked || to < -t.halfLength - 0.3f || to >= gap || Mathf.Abs(o.spawn.LaneAt(d) * width - across) > t.halfWidth + halfWidth) continue;
+                type = t; gap = to;
+            }
+            return type != null;
         }
 
         float lastZ, lastD;

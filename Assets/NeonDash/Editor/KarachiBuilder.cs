@@ -36,14 +36,14 @@ namespace NeonDash.EditorTools
             var catalog = Catalog();
             var pickupKit = LoadKit(Art + "ND_Pickups.fbx");
             var things = PowerUps.ToDictionary(n => n, n => Thing(n, pickupKit, mats));
-            var hero = BuildHero(clips, things, catalog);
+            var hero = BuildHero(clips, things, catalog); var police = BuildPolice(clips);
             var people = new People(clips, mats["K_Paint"]);
             var city = LoadKit(Art + "ND_KarachiCity.fbx");
             var walkers = people.Walkers();
             var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
             var obstacles = BuildObstacles(LoadKit(Art + "ND_KarachiTraffic.fbx"), mats, people);
             people.Dispose();
-            BuildScene(scene, chunks, hero, obstacles, things, catalog, mats);
+            BuildScene(scene, chunks, hero, police, obstacles, things, catalog, mats);
             AssetDatabase.SaveAssets();
             return $"built {chunks.Length} chunks, {obstacles.types.Length} obstacle types, {ScenePath}";
         }
@@ -88,7 +88,7 @@ namespace NeonDash.EditorTools
         }
 
         // ------------------------------------------------------------ animation library (Quaternius UAL1, CC0)
-        static readonly string[] Looping = { "Idle_Loop", "Idle_Talking_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Walk_Loop", "Sitting_Idle_Loop", "Sitting_Talking_Loop", "Driving_Loop", "Jump_Loop" };
+        static readonly string[] Looping = { "Idle_Loop", "Idle_Talking_Loop", "Jog_Fwd_Loop", "Sprint_Loop", "Walk_Loop", "Sitting_Idle_Loop", "Sitting_Talking_Loop", "Driving_Loop", "Jump_Loop", "Crouch_Fwd_Loop" };
         static readonly string[] Once = { "Death01" };
 
         static Dictionary<string, AnimationClip> Clips()
@@ -128,7 +128,7 @@ namespace NeonDash.EditorTools
         {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var imp = (ModelImporter)AssetImporter.GetAtPath(path);
-            bool detail = path.EndsWith("ND_Hero.fbx");      // only he is ever seen close up and drawn on his own
+            bool detail = path.EndsWith("ND_Hero.fbx") || path.EndsWith("ND_Police.fbx");      // only they are ever seen close up and drawn on their own
             if (imp.animationType != ModelImporterAnimationType.Human || !imp.isReadable || imp.generateMeshLods != detail)
             {
                 imp.generateMeshLods = detail; imp.maximumMeshLod = detail ? 2 : -1; imp.bakeAxisConversion = true; imp.isReadable = true; imp.importAnimation = false; imp.importCameras = imp.importLights = imp.importBlendShapes = false;
@@ -140,13 +140,14 @@ namespace NeonDash.EditorTools
 
         static Dictionary<string, Material> HeroMaterials()
         {
-            Texture2D T(string n, bool normal = false, bool cut = false)
+            Texture2D T(string n, bool normal = false, bool cut = false, int size = 1024, bool data = false)
             {
                 string p = Hero + "Textures/" + n + ".png"; var imp = (TextureImporter)AssetImporter.GetAtPath(p);
                 var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                if (imp.textureType != type || imp.alphaIsTransparency != cut || imp.anisoLevel != 4)
+                if (imp.textureType != type || imp.alphaIsTransparency != cut || imp.anisoLevel != 4 || imp.maxTextureSize != size || imp.sRGBTexture == (data || normal))
                 {
-                    imp.textureType = type; imp.alphaIsTransparency = cut; imp.mipMapsPreserveCoverage = cut; imp.alphaTestReferenceValue = 0.4f; imp.anisoLevel = 4; imp.maxTextureSize = 1024;
+                    imp.textureType = type; imp.alphaIsTransparency = cut; imp.mipMapsPreserveCoverage = cut; imp.alphaTestReferenceValue = 0.4f; imp.anisoLevel = 4; imp.maxTextureSize = size; imp.sRGBTexture = !data && !normal;
+                    imp.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = size > 1024, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_6x6 });
                     imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.SaveAndReimport();
                 }
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
@@ -163,11 +164,25 @@ namespace NeonDash.EditorTools
                 m.SetFloat("_Cull", cut > 0f || two ? 0f : 2f);
                 EditorUtility.SetDirty(m); d[n] = m;
             }
-            L("Hero_Skin", "Hero_Skin", 0.36f); L("Hero_Eyes", "Hero_Eyes", 0.85f); L("Hero_Shoes", "Hero_Shoes", 0.3f); L("Hero_Button", null, 0.6f, tint: new Color(0.85f, 0.84f, 0.8f));
-            L("Hero_Brows", "Hero_Brows", 0.1f, cut: 0.35f); L("Hero_Lashes", "Hero_Lashes", 0.1f, cut: 0.35f); L("Hero_Hair", "Hero_Hair", 0.34f, "Hero_Hair_Normal", 1f, 0.4f);
+            L("Hero_Shoes", "Hero_Shoes", 0.3f); L("Hero_Button", null, 0.6f, tint: new Color(0.85f, 0.84f, 0.8f));
             L("Hero_Cloth", "Cloth", 0.08f, "Cloth_Normal", 0.7f, tile: 2f, tint: new Color(0.93f, 0.93f, 0.92f), two: true); L("Hero_Trim", "Cloth", 0.12f, "Cloth_Normal", 0.35f, tile: 2f, tint: new Color(0.88f, 0.88f, 0.87f), two: true);
+
+            // his own shaders: skin that scatters light, strands with a highlight along them, eyes with depth
+            Material Own(string n, string shader, Texture2D map)
+            {
+                var m = Asset(Hero + n + ".mat", () => new Material(Shader.Find(shader)));
+                m.shader = Shader.Find(shader); m.renderQueue = -1; m.shaderKeywords = Array.Empty<string>(); m.SetTexture("_BaseMap", map); m.SetColor("_BaseColor", Color.white);
+                EditorUtility.SetDirty(m); return d[n] = m;
+            }
+            var skin = Own("Hero_Skin", "NeonDash/HeroSkin", T("Hero_Skin", size: 2048)); skin.SetTexture("_BumpMap", T("Hero_Skin_Normal", true, size: 2048)); skin.SetTexture("_MaskMap", T("Hero_Skin_Mask", data: true)); skin.SetFloat("_BumpScale", 1.6f);
+            Own("Hero_Eyes", "NeonDash/HeroEye", T("Hero_Eyes"));
+            foreach (var n in new[] { "Hero_Hair", "Hero_Brows", "Hero_Lashes" }) Own(n, "NeonDash/HeroHair", T(n, cut: true)).SetColor("_BaseColor", new Color(0.21f, 0.175f, 0.155f));
+            d["Hero_Brows"].SetFloat("_Shine", 0.3f); d["Hero_Brows"].SetFloat("_Cutoff", 0.8f); d["Hero_Lashes"].SetFloat("_Shine", 0.1f); d["Hero_Lashes"].SetFloat("_Cutoff", 0.9f);
             return d;
         }
+
+        /// <summary>Only the hero's materials and model, for quick looks while working on him.</summary>
+        public static string RefreshHero() { ImportHuman(Hero + "ND_Hero.fbx"); HeroMaterials(); AssetDatabase.SaveAssets(); return "hero refreshed"; }
 
         static GameObject BuildHero(Dictionary<string, AnimationClip> clips, Dictionary<string, GameObject> things, ShopCatalog catalog)
         {
@@ -184,17 +199,17 @@ namespace NeonDash.EditorTools
             var a = go.GetComponent<Animator>(); a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             a.runtimeAnimatorController = Controller(Hero + "Hero.controller", c =>
             {
-                foreach (var p in new[] { "Pace", "Rate" }) c.AddParameter(new AnimatorControllerParameter { name = p, type = AnimatorControllerParameterType.Float, defaultFloat = p == "Pace" ? 0f : 1f });
+                foreach (var p in new[] { "Pace", "Rate", "Air", "Low" }) c.AddParameter(new AnimatorControllerParameter { name = p, type = AnimatorControllerParameterType.Float, defaultFloat = p == "Pace" ? 0f : 1f });
                 var sm = c.layers[0].stateMachine;
                 sm.defaultState = State(sm, "Idle", clips["Idle_Loop"]);
-                var run = c.CreateBlendTreeInController("Run", out var tree); tree.blendParameter = "Pace";
-                tree.AddChild(clips["Jog_Fwd_Loop"], -0.6f); tree.AddChild(clips["Sprint_Loop"], 0.25f);
+                var run = State(sm, "Run", RunClip());
                 run.speedParameterActive = true; run.speedParameter = "Rate";
-                State(sm, "Jump", clips["Jump_Loop"]);
-                State(sm, "Slide", SlideClip()); State(sm, "Stand", StandClip()); State(sm, "Fly", FlyClip());
-                State(sm, "Crash", clips["Death01"]).speed = 1.6f;
+                var jump = State(sm, "Jump", JumpAir()); jump.timeParameterActive = true; jump.timeParameter = "Air";
+                State(sm, "Land", JumpLand());
+                var slide = State(sm, "Slide", SlideClip()); slide.timeParameterActive = true; slide.timeParameter = "Low"; State(sm, "Stand", StandClip()); State(sm, "Fly", FlyClip());
+                State(sm, "Crash", clips["Death01"]).speed = 1.6f; State(sm, "Paint", PaintClip()); State(sm, "Hang", HangClip());
             });
-            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Gear(go, a, things);
+            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Gear(go, a, things); SprayCan(go, a);
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, Out + "Hero.prefab");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
@@ -249,16 +264,95 @@ namespace NeonDash.EditorTools
             return clip;
         }
 
-        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
-
-        /// <summary>He sits back into a street slide, right leg out in front, left leg folded, left hand trailing by the road. The library has only a dive roll.</summary>
-        static AnimationClip SlideClip() => PoseClip("Hero_Slide", 0.8f, (p, s) =>
+        /// <summary>
+        /// Part of a Mixamo clip, on the spot: frame(t) gives the 60 fps frame of the original for each second of the new clip.
+        /// flight: the frames where he leaves and touches the ground; the arc between is taken out, because the motor lifts him.
+        /// The original FBX may not be shared on its own, so it is not in git: without it the clips made earlier are kept.
+        /// </summary>
+        static AnimationClip MoveClip(string name, string original, float seconds, Func<float, float> frame, Vector2? flight = null, bool loop = false)
         {
-            p.Hips(0.25f - 0.02f * s);     // sinks a little in the middle, then back
-            p.Turn(HumanBodyBones.Hips, -38f - 4f * s); p.Turn(HumanBodyBones.Spine, 6f); p.Turn(HumanBodyBones.Chest, 8f); p.Turn(HumanBodyBones.Neck, 12f); p.Turn(HumanBodyBones.Head, 12f);
-            p.Leg(true, V(0.10f, 0.10f, 1f), V(0.02f, -0.36f, 1f), V(0.1f, 0.75f, 0.7f)); p.Leg(false, V(-0.42f, 0.42f, 0.8f), V(0.30f, -0.95f, -0.25f), V(-0.1f, -0.25f, 1f));
-            p.Arm(false, V(-0.62f, -0.55f, -0.55f), V(-0.35f, -0.85f, -0.10f)); p.Arm(true, V(0.75f, -0.25f + 0.1f * s, 0.45f), V(0.15f, 0.45f, 0.9f));
-        });
+            float Off = flight?.x ?? 0f, Down = flight?.y ?? 1f; string path = Anims + "Mixamo/" + original + ".fbx", made = Out + name + ".anim";
+            if (!File.Exists(path)) return AssetDatabase.LoadAssetAtPath<AnimationClip>(made) ?? throw new Exception(path + " is missing: download it from Mixamo (X Bot, with skin, 60 fps)");
+            AssetDatabase.ImportAsset(path); var imp = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (imp.animationType != ModelImporterAnimationType.Human)
+            {
+                imp.animationType = ModelImporterAnimationType.Human; imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; imp.materialImportMode = ModelImporterMaterialImportMode.None;
+                imp.animationCompression = ModelImporterAnimationCompression.Off; imp.SaveAndReimport();
+            }
+            var source = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
+            var clip = Asset(made, () => new AnimationClip()); clip.ClearCurves(); clip.frameRate = 60f; int n = Mathf.RoundToInt(seconds * 60f);
+            foreach (var b in AnimationUtility.GetCurveBindings(source))
+            {
+                string p = b.propertyName;
+                if (b.type != typeof(Animator) || p.Contains("FootT") || p.Contains("FootQ") || p.Contains("HandT") || p.Contains("HandQ")) continue;
+                var from = AnimationUtility.GetEditorCurve(source, b); float At(float f) => from.Evaluate((f - 1f) / 60f);
+                float arc = 0f; if (p == "RootT.y" && flight != null) for (float f = Off; f <= Down; f++) arc = Mathf.Max(arc, At(f) - Mathf.Lerp(At(Off), At(Down), (f - Off) / (Down - Off)));
+                var keys = new Keyframe[n + 1];
+                for (int i = 0; i <= n; i++)
+                {
+                    float t = i * seconds / n, f = frame(t), v = p == "RootT.x" || p == "RootT.z" ? 0f : At(f), u = Mathf.Clamp01((f - Off) / (Down - Off));
+                    keys[i] = new Keyframe(t, v - arc * 4f * u * (1f - u));
+                }
+                var to = new AnimationCurve(keys); for (int i = 0; i <= n; i++) to.SmoothTangents(i, 0f);
+                AnimationUtility.SetEditorCurve(clip, b, to);
+            }
+            var set = AnimationUtility.GetAnimationClipSettings(clip); set.loopTime = loop; set.loopBlendOrientation = set.loopBlendPositionY = set.loopBlendPositionXZ = true; set.keepOriginalOrientation = set.keepOriginalPositionY = set.keepOriginalPositionXZ = true;
+            AnimationUtility.SetAnimationClipSettings(clip, set);
+            if (flight == null) Ground(clip, null); else Ground(clip, t => { float f = frame(t); return f < 20f ? Mathf.InverseLerp(Off + 6f, Off, f) : Mathf.InverseLerp(Down - 5f, Down, f); });
+            EditorUtility.SetDirty(clip); return clip;
+        }
+
+        static AnimationClip JumpAir() => MoveClip("Hero_Jump", "Running_Jump", 0.72f, t => t < 0.08f ? Mathf.Lerp(3f, 8f, t / 0.08f) : Mathf.Lerp(8f, 34f, (t - 0.08f) / 0.64f), JumpFlight);
+        static AnimationClip JumpLand() => MoveClip("Hero_Land", "Running_Jump", 0.22f, t => Mathf.Lerp(34f, 47f, t / 0.22f), JumpFlight);
+        static readonly Vector2 JumpFlight = new Vector2(8f, 34f);
+        static AnimationClip RunClip() => MoveClip("Hero_Run", "Running", 38f / 60f, t => 1f + t * 60f, loop: true);
+        /// <summary>Down at once, because the low obstacles are already near, along the road on one hand, then up in the last 0.2 seconds, after the motor's 0.75.</summary>
+        static AnimationClip SlideClip() => Lie(MoveClip("Hero_Slide", "Running_Slide", 0.95f, t => t < 0.12f ? Mathf.Lerp(5f, 19f, t / 0.12f) : t < 0.55f ? Mathf.Lerp(19f, 43f, (t - 0.12f) / 0.43f) : t < 0.75f ? Mathf.Lerp(43f, 62f, (t - 0.55f) / 0.2f) : Mathf.Lerp(62f, 82f, (t - 0.75f) / 0.2f)),
+            0.085f, 0.07f, t => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.03f, 0.12f, t)) * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.56f, 0.74f, t)));
+
+        /// <summary>Only his moves, for quick looks while working on them.</summary>
+        public static string RefreshMoves() { JumpAir(); JumpLand(); RunClip(); SlideClip(); AssetDatabase.SaveAssets(); return "moves refreshed"; }
+
+        /// <summary>His legs are not the original's: moves the body so the lower foot stands on the road while it should (weight 1) and leaves the flight alone (0). No weight: one shift for the whole clip, so his lowest step is on the road and the bounce stays.</summary>
+        static string Ground(AnimationClip clip, Func<float, float> weight)
+        {
+            var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>();
+            var feet = new[] { HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot }.Select(b => a.GetBoneTransform(b)).ToArray(); var rest = feet.Select(f => f.position.y).ToArray();
+            var bind = EditorCurveBinding.FloatCurve("", typeof(Animator), "RootT.y"); var curve = AnimationUtility.GetEditorCurve(clip, bind); var keys = curve.keys; float lowest = 9f; string log = clip.name + ": ";
+            AnimationMode.StartAnimationMode();
+            for (int i = 0; i < keys.Length; i++)
+            {
+                AnimationMode.BeginSampling(); AnimationMode.SampleAnimationClip(go, clip, keys[i].time); AnimationMode.EndSampling();
+                float gap = Enumerable.Range(0, 4).Min(k => feet[k].position.y - rest[k]); log += $"{gap:F2} "; lowest = Mathf.Min(lowest, gap); if (weight != null) keys[i].value -= gap * weight(keys[i].time) / a.humanScale;
+            }
+            AnimationMode.StopAnimationMode(); if (weight == null) for (int i = 0; i < keys.Length; i++) keys[i].value -= lowest / a.humanScale;
+            UnityEngine.Object.DestroyImmediate(go);
+            curve.keys = keys; for (int i = 0; i < keys.Length; i++) curve.SmoothTangents(i, 0f); AnimationUtility.SetEditorCurve(clip, bind, curve); return log;
+        }
+
+        /// <summary>On his build the slide hovers with the front leg in the air. Lowers the body by drop and the left leg until its toes are at toe metres, as far as weight says.</summary>
+        static AnimationClip Lie(AnimationClip clip, float drop, float toe, Func<float, float> weight)
+        {
+            if (!File.Exists(Anims + "Mixamo/Running_Slide.fbx")) return clip;          // the finished clip was kept as it is
+            var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>(); var foot = a.GetBoneTransform(HumanBodyBones.LeftToes);
+            const string Thigh = "Left Upper Leg Front-Back"; int muscle = Array.IndexOf(HumanTrait.MuscleName, Thigh);
+            var high = EditorCurveBinding.FloatCurve("", typeof(Animator), "RootT.y"); var leg = EditorCurveBinding.FloatCurve("", typeof(Animator), Thigh); var y = AnimationUtility.GetEditorCurve(clip, high); var l = AnimationUtility.GetEditorCurve(clip, leg); var ys = y.keys; var ls = l.keys;
+            using var handler = new HumanPoseHandler(a.avatar, go.transform); var pose = new HumanPose(); var add = new float[ls.Length];
+            AnimationMode.StartAnimationMode();
+            for (int i = 0; i < ls.Length; i++)
+            {
+                float w = weight(ls[i].time); ys[i].value -= drop * w / a.humanScale; if (w <= 0f) continue;
+                AnimationMode.BeginSampling(); AnimationMode.SampleAnimationClip(go, clip, ls[i].time); AnimationMode.EndSampling(); handler.GetHumanPose(ref pose); float was = pose.muscles[muscle];
+                while (add[i] < 0.9f) { pose.muscles[muscle] = was + add[i]; handler.SetHumanPose(ref pose); if (foot.position.y - drop <= toe) break; add[i] += 0.02f; }
+                add[i] *= w;
+            }
+            AnimationMode.StopAnimationMode(); UnityEngine.Object.DestroyImmediate(go); Debug.Log("slide leg: " + string.Join(" ", add.Select(v => v.ToString("F2"))));
+            for (int i = 0; i < ls.Length; i++) ls[i].value += Enumerable.Range(i - 2, 5).Average(k => add[Mathf.Clamp(k, 0, ls.Length - 1)]);
+            y.keys = ys; l.keys = ls; for (int i = 0; i < ls.Length; i++) { y.SmoothTangents(i, 0f); l.SmoothTangents(i, 0f); }
+            AnimationUtility.SetEditorCurve(clip, high, y); AnimationUtility.SetEditorCurve(clip, leg, l); EditorUtility.SetDirty(clip); return clip;
+        }
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         /// <summary>Menu: relaxed, one hand on the hip, breathing.</summary>
         static AnimationClip StandClip() => PoseClip("Hero_Stand", 3.2f, (p, s) =>
@@ -454,7 +548,7 @@ namespace NeonDash.EditorTools
         }
 
         // ------------------------------------------------------------ scene
-        static void BuildScene(UnityEngine.SceneManagement.Scene scene, GameObject[] chunks, GameObject heroPrefab, ObstacleSet obstacles, Dictionary<string, GameObject> things, ShopCatalog catalog, Dictionary<string, Material> mats)
+        static void BuildScene(UnityEngine.SceneManagement.Scene scene, GameObject[] chunks, GameObject heroPrefab, GameObject policePrefab, ObstacleSet obstacles, Dictionary<string, GameObject> things, ShopCatalog catalog, Dictionary<string, Material> mats)
         {
             var config = Asset(Data + "RunnerConfig.asset", ScriptableObject.CreateInstance<RunnerConfig>);
             var track = Asset(Data + "Track_Karachi.asset", ScriptableObject.CreateInstance<TrackSettings>);
@@ -473,6 +567,8 @@ namespace NeonDash.EditorTools
             Wire(new GameObject("Track").AddComponent<TrackStreamer>(), ("settings", track), ("player", player.transform), ("flow", flow));
             var field = new GameObject("Obstacles").AddComponent<ObstacleField>(); var pickups = new GameObject("Pickups").AddComponent<PickupField>();
             Wire(field, ("set", obstacles), ("runner", motor), ("flow", flow), ("pickups", pickups));
+            var chaser = ((GameObject)PrefabUtility.InstantiatePrefab(policePrefab)).GetComponent<PoliceChaser>(); Wire(chaser, ("motor", motor), ("flow", flow), ("obstacles", field), ("hero", hero.GetComponent<HeroAnimator>())); BuildStart(motor);
+            var ready = new SerializedObject(flow); ready.FindProperty("readyTime").floatValue = 1.75f; ready.ApplyModifiedPropertiesWithoutUndo();      // the opening scene
 
             var sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.color = Sun; sun.intensity = 1.55f; sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.75f;
             sun.transform.rotation = Quaternion.Euler(44f, 38f, 0f); RenderSettings.sun = sun;
@@ -495,6 +591,7 @@ namespace NeonDash.EditorTools
             Wire(systems.AddComponent<GraphicsLevel>(), ("view", cam), ("sun", sun));
             Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers));
             BuildUi(flow, motor, score, powers, sound, catalog, hero.GetComponent<OutfitView>());
+            var hud = UnityEngine.Object.FindAnyObjectByType<RunHud>(FindObjectsInactive.Include); Wire(hud, ("police", chaser)); var late = new SerializedObject(hud); late.FindProperty("cardDelay").floatValue = 4.2f; late.ApplyModifiedPropertiesWithoutUndo();     // the catch is seen first
             Canvas.ForceUpdateCanvases(); EditorSceneManager.SaveScene(scene, ScenePath);
             // Karachi is the game now; the neon city stays in the build as a second environment.
             EditorBuildSettings.scenes = new[] { ScenePath, NeonCityBuilder.ScenePath }.Where(File.Exists).Select(p => new EditorBuildSettingsScene(p, true)).ToArray();

@@ -21,6 +21,11 @@ namespace NeonDash
         /// <summary>Top of the runner above the road, for collisions.</summary>
         public float Top => Vertical.Y + (Vertical.Phase == VerticalPhase.Slide ? 0.75f : 1.7f);
 
+        /// <summary>Seconds since he last stumbled over something.</summary>
+        public float SinceStumble { get; private set; } = 99f;
+        /// <summary>He hit something and keeps only this share of his speed. He picks it up again by himself.</summary>
+        public void Stumble(float keep) { Speed *= keep; SinceStumble = 0f; }
+
         void Awake() => ResetRun();
         void OnEnable() { input.Command += OnCommand; flow.Restarted += ResetRun; }
         void OnDisable() { input.Command -= OnCommand; flow.Restarted -= ResetRun; }
@@ -29,7 +34,7 @@ namespace NeonDash
         {
             Lanes = new LaneMover(config.laneWidth, config.laneChangeTime);
             Vertical = new VerticalMover(config.jumpHeight, config.jumpTime, config.slideTime, config.commandBuffer);
-            Speed = Distance = 0f; SpeedFactor = 1f;
+            Speed = Distance = 0f; SpeedFactor = 1f; SinceStumble = 99f;
             transform.position = Vector3.zero;
         }
 
@@ -46,7 +51,7 @@ namespace NeonDash
         {
             if (flow.State == GameState.GameOver) { Speed = 0f; Vertical.Tick(Time.deltaTime); Place(0f); return; }
             if (flow.State != GameState.Running) return;
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime; SinceStumble += dt;
             Speed = Mathf.MoveTowards(Speed, config.SpeedAt(Distance) * SpeedFactor, config.startSpeed / config.launchTime * dt);
             float step = Speed * dt;
             Distance += step;

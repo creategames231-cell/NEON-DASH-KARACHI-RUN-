@@ -37,7 +37,7 @@ namespace NeonDash
         void Open(GameObject page)
         {
             home.SetActive(page == home); shop.SetActive(page == shop); settings.SetActive(page == settings);
-            hero.Show(Save.Data.outfit); Refresh();
+            hero.Show(Save.Data.outfit); if (hero.TryGetComponent(out HeroAnimator pose)) pose.Watched = page != home; Refresh();
         }
 
         void Update()

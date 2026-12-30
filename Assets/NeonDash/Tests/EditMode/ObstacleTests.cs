@@ -9,6 +9,28 @@ namespace NeonDash.Tests
         const float Dt = 1f / 60f;
         static VerticalMover Mover() => new VerticalMover(1.75f, 0.72f, 0.75f, 0.18f);
 
+        [Test]
+        public void AirProgressFollowsTheFlight()
+        {
+            var v = Mover(); v.Jump(); Assert.AreEqual(0f, v.AirProgress, 0.001f); float last = 0f, atTop = 0f, top = 0f;
+            for (int i = 0; i < 200 && v.Phase == VerticalPhase.Air; i++)
+            {
+                Assert.GreaterOrEqual(v.AirProgress, last); last = v.AirProgress;
+                if (v.Y > top) { top = v.Y; atTop = v.AirProgress; }
+                v.Tick(0.005f);
+            }
+            Assert.AreEqual(0.5f, atTop, 0.02f); Assert.Greater(last, 0.97f);
+            v.Fly(3.35f); for (int i = 0; i < 300; i++) v.Tick(0.01f); v.Drop(); Assert.AreEqual(0.5f, v.AirProgress, 0.001f);      // a drop starts from the top
+        }
+
+        [Test]
+        public void SlideInTheAirDivesUntilLanding()
+        {
+            var v = Mover(); v.Jump(); v.Tick(0.2f); Assert.IsFalse(v.Diving); v.Slide(); Assert.IsTrue(v.Diving);
+            for (int i = 0; i < 200 && v.Phase == VerticalPhase.Air; i++) v.Tick(0.005f);
+            Assert.AreEqual(VerticalPhase.Slide, v.Phase); Assert.IsFalse(v.Diving);
+        }
+
         [Test] public void JumpReachesHeightAndLandsOnTime()
         {
             var v = Mover(); v.Jump(); float top = 0f, t = 0f;

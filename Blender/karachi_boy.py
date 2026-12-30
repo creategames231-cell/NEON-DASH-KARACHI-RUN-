@@ -22,7 +22,11 @@ MPFB = next(m.__name__ for m in addon_utils.modules() if m.__name__.endswith(".m
 bpy.ops.preferences.addon_enable(module=MPFB)
 HS = importlib.import_module(MPFB + ".services.humanservice").HumanService
 LS = importlib.import_module(MPFB + ".services.locationservice").LocationService
+TS = importlib.import_module(MPFB + ".services.targetservice").TargetService
 DATA = os.path.dirname(LS.get_user_data("clothes"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hero_realism as REAL
+SKIN_SIZE = int(os.environ.get("SKIN", "2048"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
@@ -30,6 +34,7 @@ scene = bpy.context.scene
 macro = {'gender': 1.0, 'age': 0.48, 'muscle': 0.52, 'weight': 0.40, 'proportions': 0.72, 'height': 0.56,
          'cupsize': 0.5, 'firmness': 0.5, 'race': {'asian': 0.27, 'caucasian': 0.60, 'african': 0.13}}
 body = HS.create_human(macro_detail_dict=macro)
+REAL.shape_face(body, TS, LS.get_mpfb_data("targets"))
 rig = HS.add_builtin_rig(body, "mixamo_unity")
 
 
@@ -537,68 +542,6 @@ def tinted(src, base, spread, name, rgb=(1, 1, 1), size=1024):
     save_np(name, np.dstack([v * rgb[0], v * rgb[1], v * rgb[2], a[..., 3]]), size)
 
 
-def blur(m, r):
-    for ax in (0, 1):
-        c = np.cumsum(np.pad(m, [(r + 1, r) if i == ax else (0, 0) for i in range(2)], mode='edge'), axis=ax)
-        m = (np.take(c, range(2 * r + 1, c.shape[ax]), axis=ax) - np.take(c, range(0, c.shape[ax] - 2 * r - 1), axis=ax)) / (2 * r + 1)
-    return m
-
-
-def beard(p):
-    """Light, trimmed stubble: moustache, chin and jaw line. Lips stay bare."""
-    x, dy, dz = abs(p[0]), p[1] - nose[1], p[2] - nose[2]
-    if -0.052 <= dz <= -0.036 and x < 0.027:
-        return 0.0
-    w = 0.0
-    if -0.032 < dz < -0.022 and x < 0.028 and dy < 0.035:
-        w = 0.5
-    if -0.108 < dz < -0.052 and x < 0.036 and dy < 0.07:
-        w = 0.55
-    jaw = -0.085 + (x - 0.03) * 1.25
-    if 0.03 <= x < 0.078 and jaw - 0.014 < dz < jaw + 0.014 and dy < 0.10:
-        w = max(w, 0.45)
-    if x >= 0.064 and -0.03 < dz < 0.02 and 0.075 < dy < 0.105:
-        w = max(w, 0.5)
-    return w
-
-
-def skin():
-    a = img_np(os.path.join(DATA, "skins/young_caucasian_male/young_lightskinned_male_diffuse.png"))
-    H, W = a.shape[:2]
-    lit = a[..., :3].max(axis=2) > 0.25
-    mean = a[..., :3][lit].mean(axis=0)
-    rgb = np.clip(a[..., :3] * (np.array([0.77, 0.575, 0.445], np.float32) / mean), 0, 1)
-    me_b, mask = body.data, np.zeros((H, W), np.float32)
-    uv = me_b.uv_layers.active.data
-    for poly in me_b.polygons:
-        ws = [beard(body.matrix_world @ me_b.vertices[i].co) for i in poly.vertices]
-        if max(ws) <= 0:
-            continue
-        us = [uv[li].uv for li in poly.loop_indices]
-        for t in range(1, len(us) - 1):
-            tri = [(us[k][0] * W, us[k][1] * H, ws[k]) for k in (0, t, t + 1)]
-            xs, ys = [q[0] for q in tri], [q[1] for q in tri]
-            x0, x1, y0, y1 = int(max(0, min(xs))), int(min(W - 1, max(xs) + 1)), int(max(0, min(ys))), int(min(H - 1, max(ys) + 1))
-            if x1 < x0 or y1 < y0:
-                continue
-            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5)
-            d = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
-            if abs(d) < 1e-9:
-                continue
-            l1 = ((ys[1] - ys[2]) * (gx - xs[2]) + (xs[2] - xs[1]) * (gy - ys[2])) / d
-            l2 = ((ys[2] - ys[0]) * (gx - xs[2]) + (xs[0] - xs[2]) * (gy - ys[2])) / d
-            l3 = 1 - l1 - l2
-            ins = (l1 >= -.01) & (l2 >= -.01) & (l3 >= -.01)
-            val = l1 * tri[0][2] + l2 * tri[1][2] + l3 * tri[2][2]
-            sub = mask[y0:y1 + 1, x0:x1 + 1]
-            sub[ins] = np.maximum(sub[ins], val[ins])
-    mask = blur(mask, max(2, W // 500))
-    hairs = np.random.default_rng(7).random((H, W)).astype(np.float32)
-    st = np.clip(mask * (0.45 + 0.8 * hairs), 0, 1)[..., None] * 0.85
-    rgb = rgb * (1 - st) + np.array([.05, .038, .03], np.float32) * st
-    save_np("Hero_Skin", np.dstack([rgb, np.ones((H, W), np.float32)]), 2048)
-
-
 def weave():
     """Tiling cotton: soft wrinkles plus a fine weave, as colour and as a normal map (one tile = 0.5 m)."""
     N = 1024
@@ -621,17 +564,9 @@ def weave():
     save_np("Cloth", np.dstack([c, c, c * 0.985, np.ones((N, N))]).astype(np.float32), 512)
 
 
-skin()
 weave()
-tinted(os.path.join(DATA, "hair", HAIR, HAIR + "_diffuse.png"), 0.012, 0.10, "Hero_Hair", (1.0, 0.93, 0.88))
-tinted(os.path.join(DATA, "eyebrows/eyebrow001/eyebrow001.png"), .02, .05, "Hero_Brows", size=512)
 tinted(os.path.join(DATA, "eyelashes/eyelashes01/eyelashes01.png"), .01, .03, "Hero_Lashes", size=512)
-save_np("Hero_Eyes", img_np(os.path.join(DATA, "eyes/materials/brown_eye.png")), 512)
 tinted(os.path.join(DATA, "clothes/shoes05/shoes05_diffuse.png"), .16, .78, "Hero_Shoes")
-hn = os.path.join(DATA, "hair", HAIR, HAIR + "_normal.png")
-if os.path.exists(hn):
-    shutil.copyfile(hn, os.path.join(TEX, "Hero_Hair_Normal.png"))
-
 
 def material(name, tex=None, alpha=False, color=None):
     m = bpy.data.materials.new(name)
@@ -658,6 +593,16 @@ def setmat(ob, m):
         p.use_smooth = True
 
 
+# the light pedestrian keeps the plain head
+plain = {k: o.copy() for k, o in (("body", body), ("Hair", parts["Hair"]))}
+for o in plain.values():
+    o.data = o.data.copy()
+    scene.collection.objects.link(o)
+old_parts = parts
+photo = img_np(os.path.join(DATA, "skins/young_caucasian_male/young_lightskinned_male_diffuse.png"))[..., :3]
+parts = REAL.upgrade(body, kameez, parts, rig, nose, photo, save_np, SKIN_SIZE)
+for k in ("Eyes", "Brows", "Hair"):
+    bpy.data.objects.remove(old_parts[k])
 CLOTH, TRIM = material("Hero_Cloth", "Cloth"), material("Hero_Trim", "Cloth")
 setmat(body, material("Hero_Skin", "Hero_Skin"))
 for k in parts:
@@ -708,6 +653,8 @@ def export(path, meshes):
                              armature_nodetype='NULL', primary_bone_axis='Y', secondary_bone_axis='X', path_mode='STRIP', colors_type='LINEAR')
 
 
+for o in plain.values():
+    o.hide_render = True
 hero = [body, clothes] + list(parts.values())
 print("BOY tris", {o.name: tris(o) for o in hero}, sum(map(tris, hero)))
 export(os.path.join(OUT, "ND_Hero.fbx"), hero)
@@ -745,8 +692,8 @@ def dup(o):
 npc = []
 SK, HR = (.36, .19, .11), (.012, .010, .009)
 fz = nose[2]
-for o, ratio, fn in ((body, .045, lambda ob, p, c: HR if (abs(c.x) < .03 and -.034 < c.z - fz < -.020 and c.y < nose[1] + .035) else SK),
-                     (clothes, .06, lambda ob, p, c: (1, 1, 1)), (parts["Hair"], .13, lambda ob, p, c: HR), (parts["Shoes"], .10, lambda ob, p, c: (.05, .035, .025))):
+for o, ratio, fn in ((plain["body"], .045, lambda ob, p, c: HR if (abs(c.x) < .03 and -.034 < c.z - fz < -.020 and c.y < nose[1] + .035) else SK),
+                     (clothes, .06, lambda ob, p, c: (1, 1, 1)), (plain["Hair"], .13, lambda ob, p, c: HR), (parts["Shoes"], .10, lambda ob, p, c: (.05, .035, .025))):
     n = dup(o)
     m = n.modifiers.new("dec", 'DECIMATE')
     m.ratio = ratio

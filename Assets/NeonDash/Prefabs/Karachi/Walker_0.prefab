@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1001 &3850310557826062468
+--- !u!1001 &3159853369225965494
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -96,6 +96,14 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: 0.017165452
       objectReference: {fileID: 0}
+    - target: {fileID: -4144189186410074862, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.1463949
+      objectReference: {fileID: 0}
+    - target: {fileID: -4144189186410074862, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7485915
+      objectReference: {fileID: 0}
     - target: {fileID: -249650818020077142, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0.053758536
@@ -107,6 +115,14 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
       propertyPath: m_Name
       value: Walker_0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2370274928138055628, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.1463949
+      objectReference: {fileID: 0}
+    - target: {fileID: 2370274928138055628, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.7485915
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
       propertyPath: m_Controller
@@ -134,35 +150,35 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 4947287089606946214}
+      addedObject: {fileID: 3128133199184453838}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 8677178256213555139}
+      addedObject: {fileID: 723126453622246802}
   m_SourcePrefab: {fileID: 100100000, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
---- !u!1 &4156370404684178901 stripped
+--- !u!1 &2817956167073256167 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 412e015583912cc468a3d97eccf5c28c, type: 3}
-  m_PrefabInstance: {fileID: 3850310557826062468}
+  m_PrefabInstance: {fileID: 3159853369225965494}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &4947287089606946214
+--- !u!114 &3128133199184453838
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4156370404684178901}
+  m_GameObject: {fileID: 2817956167073256167}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 268c8741f7690fa45820993c0324a283, type: 3}
   m_Name: 
   m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.Kameez
---- !u!114 &8677178256213555139
+--- !u!114 &723126453622246802
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4156370404684178901}
+  m_GameObject: {fileID: 2817956167073256167}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 144611b3294528349b6b5a9e126b4431, type: 3}

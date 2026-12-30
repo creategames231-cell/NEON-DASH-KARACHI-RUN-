@@ -17,6 +17,8 @@ Enter or Space also starts a run from the menu.
 ## The game
 
 - **Score:** 1 a metre, 5 a coin, 25 for everything knocked aside. Coins are banked at the end of a run, on restart and on quitting to the menu.
+- **Start:** in the menu the hero sprays "Karachi" on a parked bus. On Play an officer runs in, the hero flees and the camera swings behind him. `StartScene`, `HeroAnimator.Opening`, `RunnerCamera`; the tag is drawn from `Blender/signs/street_tag.html`.
+- **Police chase:** the officer (black shirt and beret, light brown trousers) follows for the first seconds, then drops out of the picture. A hit makes the hero stumble and brings the officer back close behind; without another hit he falls back again. The third hit ends the run: he lifts the hero on his shoulder and carries him off. He does not copy the hero: he hops and ducks only for obstacles in his own path. 260 m without a hit win one back. Tuning: `PoliceChaser` on `Prefabs/Karachi/Police.prefab` (defaults in `ChaseRules.cs`).
 - **Power-ups:** Magnet (pulls coins in), Shield (survives one hit), Double Coins, Speed Chai (faster, smashes through), Jetpack (flies above the traffic past a trail of coins). Each has five upgrades in the shop.
 - **Outfits:** six kameez colours, bought with coins.
 - **Settings:** music, sound, and low / medium / high graphics. Phones start on medium.
@@ -28,7 +30,7 @@ Enter or Space also starts a run from the menu.
 | Folder | Contents |
 |---|---|
 | `Assets/NeonDash/Scripts/Core` | Game state, tuning data, palette |
-| `Assets/NeonDash/Scripts/Player` | Input, lanes, jump and slide, camera, hero animation, kameez motion |
+| `Assets/NeonDash/Scripts/Player` | Input, lanes, jump and slide, camera, hero animation, kameez motion, police chase |
 | `Assets/NeonDash/Scripts/Obstacles` | Obstacle types, row planner, pools, movement and collision |
 | `Assets/NeonDash/Scripts/Track` | Endless track streaming, pedestrians |
 | `Assets/NeonDash/Scripts/Pickups` | Coins, power-ups and their effects, score |
@@ -46,6 +48,10 @@ Enter or Space also starts a run from the menu.
 1. Signs: `node Blender/signs/build_atlas.mjs`
 2. Street and vehicles: `blender --background --factory-startup --python Blender/karachi_kit.py -- <project>`
 3. Hero and pedestrian (needs the MPFB add-on, so no `--factory-startup`): `blender --background --python Blender/karachi_boy.py -- <project>`
+   Face, skin, eyes, brows and strand hair come from `Blender/hero_realism.py`; clothes and shoes from `karachi_boy.py`. For a quick test, `SKIN=1024` paints smaller textures.
+   His skin, hair and eye shaders are in `Assets/NeonDash/Art/Characters/Hero/Shaders`.
+   Run, jump and slide: put Mixamo's "Running", running "Jump" and "Running Slide" (X Bot, FBX for Unity, with skin, 60 fps) in `Assets/NeonDash/Art/Characters/Animations/Mixamo` as `Running.fbx`, `Running_Jump.fbx` and `Running_Slide.fbx`. Without them the builder keeps the clips made earlier.
+   Police officer: `blender --background --python Blender/karachi_police.py -- <project>/Assets/NeonDash/Art/Characters/Police` (MPFB too).
 4. Coins and power-ups: `blender --background --factory-startup --python Blender/pickups_kit.py -- <project>`
 5. Menu art and icon: `node Blender/ui/build_ui.mjs <ffmpeg>`
 6. Music and sounds: `node Blender/audio/synth.mjs <ffmpeg>`
@@ -61,9 +67,9 @@ Tests: Window > General > Test Runner > EditMode.
 
 ## Credits
 
-- Animations: Universal Animation Library by Quaternius (CC0)
+- Animations: Universal Animation Library by Quaternius (CC0); run, jump, landing and slide from Mixamo (Adobe), free to use in the game, original FBX files not shared here
 - Road, paving, wall and stone textures: Poly Haven (CC0)
-- Hero base body, hair and shoes: MakeHuman / MPFB (CC0)
+- Hero and police officer base bodies, hair, shoes and the uniform's cut: MakeHuman / MPFB (CC0)
 - Urdu lettering: Noto Nastaliq Urdu (SIL Open Font License)
 - Menu font: Lilita One (SIL Open Font License, text next to the font)
 - Music and sound effects: made for this game by `Blender/audio/synth.mjs`

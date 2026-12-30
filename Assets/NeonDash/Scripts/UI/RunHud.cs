@@ -11,6 +11,7 @@ namespace NeonDash
         [SerializeField] RunnerMotor runner;
         [SerializeField] RunScore score;
         [SerializeField] RunnerPowers powers;
+        [SerializeField, Tooltip("Optional: the officer behind the runner.")] PoliceChaser police;
         [Header("While running")]
         [SerializeField] GameObject play;
         [SerializeField] GameObject hint;
@@ -22,21 +23,25 @@ namespace NeonDash
         [SerializeField] GameObject resumeButton;
         [SerializeField] RectTransform card;
         [SerializeField] Text title, result, resultLine, resultBest;
+        [SerializeField, Tooltip("Seconds the end of the run is shown before the card covers it.")] float cardDelay;
 
         int shownPoints = -1, shownMetres = -1, shownCoins = -1;
-        float toastLeft, coinPop;
+        float toastLeft, coinPop, cardIn;
 
-        void OnEnable() { flow.StateChanged += OnState; powers.Timers.Started += OnPower; powers.ShieldBroke += OnShield; OnState(flow.State); }
-        void OnDisable() { flow.StateChanged -= OnState; powers.Timers.Started -= OnPower; powers.ShieldBroke -= OnShield; }
+        void OnEnable() { flow.StateChanged += OnState; powers.Timers.Started += OnPower; powers.ShieldBroke += OnShield; if (police != null) police.Stumbled += OnStumble; OnState(flow.State); }
+        void OnDisable() { flow.StateChanged -= OnState; powers.Timers.Started -= OnPower; powers.ShieldBroke -= OnShield; if (police != null) police.Stumbled -= OnStumble; }
 
         void OnPower(PowerUp k) { if (flow.State == GameState.Running) Toast(powers.Catalog.powers[(int)k].name.ToUpperInvariant() + "!", powers.Catalog.powers[(int)k].color); }
         void OnShield() => Toast("SAVED!", Color.white);
+        void OnStumble(int left) => Toast(left > 1 ? "POLICE!" : "LAST CHANCE!", left > 1 ? new Color(1f, 0.82f, 0.23f) : new Color(1f, 0.36f, 0.28f));
         void Toast(string text, Color c) { toast.text = text; toast.color = c; toastLeft = 1.3f; toast.gameObject.SetActive(true); }
 
         void Update()
         {
             var k = UnityEngine.InputSystem.Keyboard.current;
             if (k != null && flow.State == GameState.GameOver && (k.enterKey.wasPressedThisFrame || k.rKey.wasPressedThisFrame)) flow.Restart();
+            var tap = UnityEngine.InputSystem.Pointer.current;                // whoever has seen the end often enough taps it away
+            if (cardIn > 0f && ((cardIn -= Time.deltaTime) <= 0f || (cardIn < cardDelay - 0.7f && tap != null && tap.press.wasPressedThisFrame))) { cardIn = 0f; panel.SetActive(true); }
             // Text is only rebuilt when a number really changes.
             if (score.Score != shownPoints) points.text = (shownPoints = score.Score).ToString("N0");
             if (score.Distance != shownMetres) metres.text = (shownMetres = score.Distance) + " m";
@@ -62,7 +67,8 @@ namespace NeonDash
         {
             bool over = state == GameState.GameOver, paused = state == GameState.Paused;
             play.SetActive(state != GameState.Menu && !over);
-            panel.SetActive(over || paused);
+            cardIn = over ? cardDelay : 0f;
+            panel.SetActive((over && cardIn <= 0f) || paused);
             resumeButton.SetActive(paused);
             card.sizeDelta = new Vector2(card.sizeDelta.x, paused ? 730f : 610f);
             hint.SetActive(state == GameState.Ready && Save.Data.runs < 3);

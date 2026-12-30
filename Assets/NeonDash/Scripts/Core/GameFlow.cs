@@ -18,6 +18,9 @@ namespace NeonDash
         /// <summary>Everything that belongs to one run goes back to its start here. No scene reload, so restarting is instant.</summary>
         public event Action Restarted;
         float readyLeft;
+        /// <summary>Seconds since the opening scene of this run began, and how long it is.</summary>
+        public float ReadyFor => readyTime - readyLeft;
+        public float ReadyTime => readyTime;
 
         void Awake() { if (menuFirst) State = GameState.Menu; }
 

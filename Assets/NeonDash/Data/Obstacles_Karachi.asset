@@ -15,9 +15,9 @@ MonoBehaviour:
   types:
   - name: Rickshaw
     variants:
-    - {fileID: 7444331477223125790, guid: c64892560c58c6e44a142ea709405be4, type: 3}
-    - {fileID: 1761550957788979268, guid: 7b2fe7fb17fc44c40b033c2d2cc8a903, type: 3}
-    - {fileID: 3067828949257333774, guid: da7b9624324486d4aad3099daa4b6c57, type: 3}
+    - {fileID: 6621688544397975802, guid: c64892560c58c6e44a142ea709405be4, type: 3}
+    - {fileID: 3904327924231406652, guid: 7b2fe7fb17fc44c40b033c2d2cc8a903, type: 3}
+    - {fileID: 2247441014632790602, guid: da7b9624324486d4aad3099daa4b6c57, type: 3}
     pass: 0
     motions: 14
     halfWidth: 0.68
@@ -28,7 +28,7 @@ MonoBehaviour:
     from: 0
   - name: Minibus
     variants:
-    - {fileID: 4923128440423064319, guid: a0b1018f4cdbd7241a01454fcbba12e7, type: 3}
+    - {fileID: 3521711031522761044, guid: a0b1018f4cdbd7241a01454fcbba12e7, type: 3}
     pass: 0
     motions: 7
     halfWidth: 1.08
@@ -39,7 +39,7 @@ MonoBehaviour:
     from: 250
   - name: Parked motorbike
     variants:
-    - {fileID: 4992802395748390444, guid: 4c432884757a12340beb18e4b43d56e8, type: 3}
+    - {fileID: 6493837803572193258, guid: 4c432884757a12340beb18e4b43d56e8, type: 3}
     pass: 1
     motions: 1
     halfWidth: 0.38
@@ -50,7 +50,7 @@ MonoBehaviour:
     from: 60
   - name: Delivery bike
     variants:
-    - {fileID: 1296320646414277051, guid: b896ffe1e7fa630479dfb5106ceee756, type: 3}
+    - {fileID: 9210535510165677091, guid: b896ffe1e7fa630479dfb5106ceee756, type: 3}
     pass: 0
     motions: 6
     halfWidth: 0.4
@@ -61,7 +61,7 @@ MonoBehaviour:
     from: 150
   - name: Fruit cart
     variants:
-    - {fileID: 2797563797399945004, guid: 2d608756562e7684eaf68e952f090801, type: 3}
+    - {fileID: 8492097937978476367, guid: 2d608756562e7684eaf68e952f090801, type: 3}
     pass: 0
     motions: 1
     halfWidth: 0.68
@@ -72,7 +72,7 @@ MonoBehaviour:
     from: 0
   - name: Road work barrier
     variants:
-    - {fileID: 2783108157905693736, guid: 11e14134652e4084c831b4a338bf7476, type: 3}
+    - {fileID: 7079615572683419842, guid: 11e14134652e4084c831b4a338bf7476, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1
@@ -83,7 +83,7 @@ MonoBehaviour:
     from: 0
   - name: Low scaffold
     variants:
-    - {fileID: 6520498392010071159, guid: 2f49a96a48dfaad4fbd2d731ba37b82e, type: 3}
+    - {fileID: 373792201258008059, guid: 2f49a96a48dfaad4fbd2d731ba37b82e, type: 3}
     pass: 2
     motions: 1
     halfWidth: 1.1
@@ -94,7 +94,7 @@ MonoBehaviour:
     from: 90
   - name: Water cans
     variants:
-    - {fileID: 7587330071334061093, guid: 1ef1663b4e47ee54b9ae229a224a9e17, type: 3}
+    - {fileID: 4963250089160249880, guid: 1ef1663b4e47ee54b9ae229a224a9e17, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1
@@ -105,7 +105,7 @@ MonoBehaviour:
     from: 0
   - name: Fruit crates
     variants:
-    - {fileID: 1493921259882150959, guid: 2cafd5dfe9af18442b61047cdc2cbf56, type: 3}
+    - {fileID: 558891164334712754, guid: 2cafd5dfe9af18442b61047cdc2cbf56, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1.05

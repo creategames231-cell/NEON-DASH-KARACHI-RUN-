@@ -19,6 +19,13 @@ namespace NeonDash
 
         public VerticalPhase Phase { get; private set; }
         public float Y { get; private set; }
+        /// <summary>How far through the jump: 0 at take-off, 0.5 at the top, 1 at landing. Read from the speed, so it also fits a drop from flight.</summary>
+        public float AirProgress => Mathf.Clamp01(0.5f - 0.5f * velocity / launch);
+
+        /// <summary>Seconds into the slide.</summary>
+        public float SlideTime => slideTime - slideLeft;
+        /// <summary>Falling fast into a slide that was asked for in the air.</summary>
+        public bool Diving => Phase == VerticalPhase.Air && slideWish > 0f;
 
         /// <summary>From the ground or out of a slide. Pressed just before landing, it fires on landing.</summary>
         public void Jump()
