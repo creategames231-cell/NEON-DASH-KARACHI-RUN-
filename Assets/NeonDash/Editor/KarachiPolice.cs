@@ -95,14 +95,20 @@ namespace NeonDash.EditorTools
         static void BuildStart(RunnerMotor motor)
         {
             var root = new GameObject("StartScene"); var things = new GameObject("Things"); things.transform.SetParent(root.transform, false);
-            var bus = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Out + "Obstacle_Minibus.prefab"), things.transform); bus.transform.localPosition = new Vector3(-2.5f, 0f, -2.6f);
-            float wall = bus.GetComponent<MeshRenderer>().bounds.max.x;
+            StartThings(things.transform); Wire(root.AddComponent<StartScene>(), ("motor", motor), ("things", things));
+        }
+
+        /// <summary>Also called when only the traffic is rebuilt: the scene's bus belongs to the old prefab then, has lost its place and would stand in front of the camera.</summary>
+        static void StartThings(Transform things)
+        {
+            while (things.childCount > 0) UnityEngine.Object.DestroyImmediate(things.GetChild(0).gameObject);
+            var bus = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Out + "Obstacle_Minibus.prefab"), things); bus.transform.localPosition = new Vector3(-2.5f, 0f, -2.6f);
+            float wall = -2.5f + 1.105f;                   // its side, just outside the beading (the mirrors stand out further)
             string path = Tex + "StreetTag.png"; AssetDatabase.ImportAsset(path); var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             if (!imp.alphaIsTransparency || imp.maxTextureSize != 1024) { imp.alphaIsTransparency = true; imp.maxTextureSize = 1024; imp.wrapMode = TextureWrapMode.Clamp; imp.mipMapsPreserveCoverage = true; imp.alphaTestReferenceValue = 0.4f; imp.SaveAndReimport(); }
             var paint = Plain("StreetTag", Color.white, 0.25f); paint.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path)); paint.SetFloat("_AlphaClip", 1f); paint.SetFloat("_Cutoff", 0.4f); paint.EnableKeyword("_ALPHATEST_ON"); paint.renderQueue = (int)RenderQueue.AlphaTest;
-            var tag = GameObject.CreatePrimitive(PrimitiveType.Quad); tag.name = "Tag"; UnityEngine.Object.DestroyImmediate(tag.GetComponent<Collider>()); tag.transform.SetParent(things.transform, false);
+            var tag = GameObject.CreatePrimitive(PrimitiveType.Quad); tag.name = "Tag"; UnityEngine.Object.DestroyImmediate(tag.GetComponent<Collider>()); tag.transform.SetParent(things, false);
             tag.transform.localPosition = new Vector3(wall + 0.012f, 0.93f, -3.15f); tag.transform.localRotation = Quaternion.Euler(0f, -90f, 0f); tag.transform.localScale = new Vector3(2.05f, 0.82f, 1f); tag.GetComponent<MeshRenderer>().sharedMaterial = paint; tag.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            Wire(root.AddComponent<StartScene>(), ("motor", motor), ("things", things));
         }
 
         static GameObject BuildPolice(Dictionary<string, AnimationClip> clips)

@@ -1,0 +1,740 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2484fd405ca42d4585bb890e3b63083, type: 3}
+  m_Name: Talk_Karachi
+  m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.TalkBank
+  talks:
+  - topic: 0
+    lines:
+    - id: ChaseStart_1a
+      who: 1
+      text: Oye ruk! Aaj nahi bachay ga tu!
+      clip: {fileID: 8300000, guid: c9c880a7181c94a4283586207341b6d1, type: 3}
+    - id: ChaseStart_1b
+      who: 0
+      text: Pakro agar pakar saktay ho!
+      clip: {fileID: 8300000, guid: 50b1c87b7b0b1044ab9292b134a738e5, type: 3}
+  - topic: 0
+    lines:
+    - id: ChaseStart_2a
+      who: 1
+      text: Oye! Bus par kya likh raha hai?
+      clip: {fileID: 8300000, guid: 2923bd6c14656cd41bb1a5c45f13b1b5, type: 3}
+    - id: ChaseStart_2b
+      who: 0
+      text: Kuch nahi sir, bas art hai!
+      clip: {fileID: 8300000, guid: acdb0406ac986c74cb104c90d4d010f6, type: 3}
+  - topic: 0
+    lines:
+    - id: ChaseStart_3a
+      who: 1
+      text: Ruk ja beta, warna acha nahi hoga!
+      clip: {fileID: 8300000, guid: dd9febf655af14b4dbb6024247aafbab, type: 3}
+    - id: ChaseStart_3b
+      who: 0
+      text: Pehlay pakar toh lo!
+      clip: {fileID: 8300000, guid: ed303467fb55f584895430bbcf272ab7, type: 3}
+  - topic: 0
+    lines:
+    - id: ChaseStart_4a
+      who: 1
+      text: Phir tu? Aaj toh thanay chalay ga!
+      clip: {fileID: 8300000, guid: b92feeb10fb5a41408112462f7825a7b, type: 3}
+    - id: ChaseStart_4b
+      who: 0
+      text: Aaj nahi sir, kal aa jaoon ga!
+      clip: {fileID: 8300000, guid: e2d5d99efae0fb3439c52053a84e2371, type: 3}
+  - topic: 1
+    lines:
+    - id: PoliceClose_1a
+      who: 0
+      text: Yaar yeh police peechay hi par gayi!
+      clip: {fileID: 8300000, guid: 04b7d7f33c1c52f46a8f21d7a8752279, type: 3}
+  - topic: 1
+    lines:
+    - id: PoliceClose_2a
+      who: 1
+      text: Ab aaya na haath mein!
+      clip: {fileID: 8300000, guid: 3c31058c845a7384bb5fc8528d0925cd, type: 3}
+  - topic: 1
+    lines:
+    - id: PoliceClose_3a
+      who: 1
+      text: Bas beta, khel khatam!
+      clip: {fileID: 8300000, guid: 96dc2687fae2e1e46b3fc139d6ae3088, type: 3}
+    - id: PoliceClose_3b
+      who: 0
+      text: Abhi kahan sir!
+      clip: {fileID: 8300000, guid: fa9b861e9ea925147a53553a0bf39e31, type: 3}
+  - topic: 1
+    lines:
+    - id: PoliceClose_4a
+      who: 0
+      text: Aray baap ray, itna paas!
+      clip: {fileID: 8300000, guid: eaf4d036fcb81174e86d872bd62f102e, type: 3}
+  - topic: 2
+    lines:
+    - id: LastChance_1a
+      who: 1
+      text: Ek qadam aur, phir tu gaya!
+      clip: {fileID: 8300000, guid: 47a957b0ec0147e43bd1d52f8a24bf0a, type: 3}
+  - topic: 2
+    lines:
+    - id: LastChance_2a
+      who: 0
+      text: Ya Allah, bas is baar bacha lay!
+      clip: {fileID: 8300000, guid: a112e49e01cbd204c8bf1e841ecf6b3f, type: 3}
+  - topic: 3
+    lines:
+    - id: PoliceGone_1a
+      who: 0
+      text: Uff! Baal baal bach gaya!
+      clip: {fileID: 8300000, guid: 5aefcf176035be34b8dd4d14ae219d9c, type: 3}
+    - id: PoliceGone_1b
+      who: 1
+      text: Ruk ja! Agli baar nahi bachay ga!
+      clip: {fileID: 8300000, guid: cf28f4f26026e6048b7d8fdf9460c19b, type: 3}
+  - topic: 3
+    lines:
+    - id: PoliceGone_2a
+      who: 1
+      text: Hai Allah, meri saans!
+      clip: {fileID: 8300000, guid: 509ef5ff184a90f49addd564375c7860, type: 3}
+    - id: PoliceGone_2b
+      who: 0
+      text: Sir, thori exercise kiya karein!
+      clip: {fileID: 8300000, guid: 64b5d2d0d2700ca49816fbb6074b1596, type: 3}
+  - topic: 3
+    lines:
+    - id: PoliceGone_3a
+      who: 0
+      text: Lagta hai thak gaye sir!
+      clip: {fileID: 8300000, guid: 6355f1f8161da944a8483f2e1e23a501, type: 3}
+  - topic: 4
+    lines:
+    - id: NearMiss_1a
+      who: 0
+      text: Uff! Bach gaya!
+      clip: {fileID: 8300000, guid: e2a4cea5b9ec44e4e960ad005230f3be, type: 3}
+  - topic: 4
+    lines:
+    - id: NearMiss_2a
+      who: 0
+      text: Aray! Itna qareeb!
+      clip: {fileID: 8300000, guid: dc3351d741f4edb4b95d5461eae3888f, type: 3}
+  - topic: 4
+    lines:
+    - id: NearMiss_3a
+      who: 4
+      text: Aray bhai, dekh ke!
+      clip: {fileID: 8300000, guid: 71f401fc5dc83054b914eb9f4f1845fb, type: 3}
+  - topic: 4
+    lines:
+    - id: NearMiss_4a
+      who: 4
+      text: Marnay ka shauq hai kya?
+      clip: {fileID: 8300000, guid: e09bed01ade7333489ac2582d1006cfa, type: 3}
+    - id: NearMiss_4b
+      who: 0
+      text: Maaf karna bhai!
+      clip: {fileID: 8300000, guid: f51fe888901f6624dbba96b88ee5563e, type: 3}
+  - topic: 4
+    lines:
+    - id: NearMiss_5a
+      who: 0
+      text: Ammi ki duaen kaam aa gayin!
+      clip: {fileID: 8300000, guid: f4dfcbe61125107409fa6b5e929794ba, type: 3}
+  - topic: 5
+    lines:
+    - id: NakaAhead_1a
+      who: 1
+      text: Ruko bhai! Aagay checking hai!
+      clip: {fileID: 8300000, guid: 4ec33e28256a29e4897893a96a0afb26, type: 3}
+  - topic: 5
+    lines:
+    - id: NakaAhead_2a
+      who: 1
+      text: Kidhar bhaag rahay ho?
+      clip: {fileID: 8300000, guid: 8ebcb10aa9520244bb134357c1e3ae01, type: 3}
+    - id: NakaAhead_2b
+      who: 0
+      text: Ghar ja raha hoon sir!
+      clip: {fileID: 8300000, guid: 4f1f2efdebbc2ac49bb153ba2aa23a35, type: 3}
+  - topic: 5
+    lines:
+    - id: NakaAhead_3a
+      who: 1
+      text: Naka laga hai, ruk jao!
+      clip: {fileID: 8300000, guid: bfe2a81ed028ccd49b33e7230f6944ca, type: 3}
+  - topic: 5
+    lines:
+    - id: NakaAhead_4a
+      who: 1
+      text: Shanakhti card dikhao!
+      clip: {fileID: 8300000, guid: 17347a29f02035847ab1e5da40c2fc3c, type: 3}
+    - id: NakaAhead_4b
+      who: 0
+      text: Ghar bhool aaya sir!
+      clip: {fileID: 8300000, guid: 91366d7efbe088e4b8d3149edf10fe37, type: 3}
+  - topic: 6
+    lines:
+    - id: NakaEscaped_1a
+      who: 1
+      text: Aray! Nikal gaya haath se!
+      clip: {fileID: 8300000, guid: c200e194c4d146445a0ceeb82573fbf2, type: 3}
+  - topic: 6
+    lines:
+    - id: NakaEscaped_2a
+      who: 1
+      text: Pakro usay! Bhaag gaya!
+      clip: {fileID: 8300000, guid: 350b7ff61abc86648a36269a5ae11346, type: 3}
+    - id: NakaEscaped_2b
+      who: 0
+      text: Khuda hafiz sir!
+      clip: {fileID: 8300000, guid: e8972492afa73c94b97b81da3bced3ac, type: 3}
+  - topic: 6
+    lines:
+    - id: NakaEscaped_3a
+      who: 0
+      text: Naka? Kaunsa naka?
+      clip: {fileID: 8300000, guid: 37a6700d6eba6dc479c947cc7b9f35be, type: 3}
+  - topic: 7
+    lines:
+    - id: Caught_1a
+      who: 1
+      text: Pakra gaya! Chalo thanay!
+      clip: {fileID: 8300000, guid: f4a4ccda0a0d386488d5c291cdfc229a, type: 3}
+    - id: Caught_1b
+      who: 0
+      text: Sir, pehlay ek cup chai ho jaye?
+      clip: {fileID: 8300000, guid: ceafda1366ef6cf49b1f6eb077ffff1d, type: 3}
+  - topic: 7
+    lines:
+    - id: Caught_2a
+      who: 1
+      text: Bohat bhaga tu! Ab aaram kar!
+      clip: {fileID: 8300000, guid: 27d041c65e3de164187730d0e330ae0c, type: 3}
+    - id: Caught_2b
+      who: 0
+      text: Ammi ko mat batana!
+      clip: {fileID: 8300000, guid: 50c5352bd0e361b429c2fdab14d4036c, type: 3}
+  - topic: 7
+    lines:
+    - id: Caught_3a
+      who: 1
+      text: Kaha tha na, nahi bachay ga!
+      clip: {fileID: 8300000, guid: 5cc577e574641424e989058bbfbf75cb, type: 3}
+  - topic: 8
+    lines:
+    - id: ChaiStall_1a
+      who: 2
+      text: Boss! Ek cup chai peetay jao!
+      clip: {fileID: 8300000, guid: d458dbef34ca29d47abfff82180101fc, type: 3}
+    - id: ChaiStall_1b
+      who: 0
+      text: Baad mein bhai, abhi jaan bachani hai!
+      clip: {fileID: 8300000, guid: 0cc3acd8c3809cd4ba81f2cc87dd7cad, type: 3}
+  - topic: 8
+    lines:
+    - id: ChaiStall_2a
+      who: 2
+      text: Chai garam hai bhai!
+      clip: {fileID: 8300000, guid: e68da95f1e6b85a4eb987481e9714b4d, type: 3}
+  - topic: 8
+    lines:
+    - id: ChaiStall_3a
+      who: 2
+      text: Aray ruk jao, chai toh peetay jao!
+      clip: {fileID: 8300000, guid: 05fcf70fd27c88445a3be3a877ac7e05, type: 3}
+  - topic: 8
+    lines:
+    - id: ChaiStall_4a
+      who: 2
+      text: Garma garam doodh patti!
+      clip: {fileID: 8300000, guid: 19008dd56a4f0994190021ef36ddea91, type: 3}
+    - id: ChaiStall_4b
+      who: 0
+      text: Meri taraf se udhaar!
+      clip: {fileID: 8300000, guid: 51800886a26647e4588f6bc8dd3d192c, type: 3}
+  - topic: 8
+    lines:
+    - id: ChaiStall_5a
+      who: 2
+      text: Bhai, pichla udhaar toh detay jao!
+      clip: {fileID: 8300000, guid: d25a11ae57b2dd24bb0c5b8ada9d58ee, type: 3}
+    - id: ChaiStall_5b
+      who: 0
+      text: Kal pakka!
+      clip: {fileID: 8300000, guid: 72e83f824cb05e44495d54f9c4dee146, type: 3}
+  - topic: 9
+    lines:
+    - id: FruitStall_1a
+      who: 3
+      text: Meethay aam lay lo, meethay aam!
+      clip: {fileID: 8300000, guid: 059b13f8077329f46b7f75192512c2da, type: 3}
+  - topic: 9
+    lines:
+    - id: FruitStall_2a
+      who: 3
+      text: Taaza kela, sasta kela!
+      clip: {fileID: 8300000, guid: e0a025eadadf66c45bac364ec0f51ca1, type: 3}
+  - topic: 9
+    lines:
+    - id: FruitStall_3a
+      who: 3
+      text: Aray meri rehri bacha ke!
+      clip: {fileID: 8300000, guid: 49e82503afb4ab341ad4939db032b763, type: 3}
+    - id: FruitStall_3b
+      who: 0
+      text: Fikar na karo chacha!
+      clip: {fileID: 8300000, guid: 4b20ab8250003ac4fbfa8b61908902b5, type: 3}
+  - topic: 10
+    lines:
+    - id: RickshawStand_1a
+      who: 4
+      text: Aao bhai, Saddar chaltay hain!
+      clip: {fileID: 8300000, guid: 74145eefedd6fdb449a1d93f0f64adde, type: 3}
+    - id: RickshawStand_1b
+      who: 0
+      text: Aaj paidal hi theek hoon!
+      clip: {fileID: 8300000, guid: e5d822c18100ad64c8ecda0df38a3f2c, type: 3}
+  - topic: 10
+    lines:
+    - id: RickshawStand_2a
+      who: 4
+      text: Meter se chaloon ga bhai!
+      clip: {fileID: 8300000, guid: 654eabd396238b34f9749332a4adccdc, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_1a
+      who: 5
+      text: Yeh Karachi ki traffic hai bhai!
+      clip: {fileID: 8300000, guid: 264c0bb4a1c65f846a794ac14a5ad85f, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_2a
+      who: 5
+      text: Beta araam se bhaago!
+      clip: {fileID: 8300000, guid: e8b3ae591061c4a4d8b5836f053c0848, type: 3}
+    - id: Street_2b
+      who: 0
+      text: Araam se? Police peechay hai!
+      clip: {fileID: 8300000, guid: 2991fa6af050aa0428a340586a235051, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_3a
+      who: 5
+      text: Allah khair karay!
+      clip: {fileID: 8300000, guid: 92ac74dd865840c4582e1c9a3b9b1c75, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_4a
+      who: 6
+      text: Haye Allah, yeh kaun hai?
+      clip: {fileID: 8300000, guid: 1cdbbc2d801c8404aa196c2f752b3b46, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_5a
+      who: 6
+      text: Aray larkay, sambhal ke!
+      clip: {fileID: 8300000, guid: 48c72c726a4c2be4c96d473aa56ef99c, type: 3}
+    - id: Street_5b
+      who: 0
+      text: Ji aunty, maaf kar dein!
+      clip: {fileID: 8300000, guid: 58ecc607ce7ef294692301dbcb712809, type: 3}
+  - topic: 11
+    lines:
+    - id: Street_6a
+      who: 5
+      text: Aaj kal ke larkay, tauba!
+      clip: {fileID: 8300000, guid: 6bcc5ee75637f7f4dacc67ebc7f43c12, type: 3}
+  - topic: 12
+    lines:
+    - id: RainStart_1a
+      who: 2
+      text: Aray bhai, baarish shuru ho gayi!
+      clip: {fileID: 8300000, guid: a07a85f3d5df1ef479702ba04c79f9bf, type: 3}
+    - id: RainStart_1b
+      who: 0
+      text: Ab raincoat kahan se laoon?
+      clip: {fileID: 8300000, guid: 446693f9c55e1824f8a2ced942045e7d, type: 3}
+  - topic: 12
+    lines:
+    - id: RainStart_2a
+      who: 0
+      text: Sarak toh sabun ban gayi hai!
+      clip: {fileID: 8300000, guid: 73e411734e2108348a0afca60e0bec9d, type: 3}
+  - topic: 12
+    lines:
+    - id: RainStart_3a
+      who: 5
+      text: Do boond gireen, aur bijli gayi!
+      clip: {fileID: 8300000, guid: a6623e43558868647a0e7409218cb9e2, type: 3}
+  - topic: 13
+    lines:
+    - id: ColdStart_1a
+      who: 0
+      text: Itni thand! Jacket ghar bhool aaya!
+      clip: {fileID: 8300000, guid: d58ad7d82ba54284b917f9a6f5e31d1b, type: 3}
+  - topic: 13
+    lines:
+    - id: ColdStart_2a
+      who: 5
+      text: Karachi mein bhi sardi aa gayi!
+      clip: {fileID: 8300000, guid: ed0e7937cdf5810458a6a7c19b1bd1f0, type: 3}
+  - topic: 14
+    lines:
+    - id: HotStart_1a
+      who: 0
+      text: Uff, yeh garmi maar daalay gi!
+      clip: {fileID: 8300000, guid: 4a68ce356a9c2764b962a0b2b171138c, type: 3}
+  - topic: 14
+    lines:
+    - id: HotStart_2a
+      who: 5
+      text: Beta, pani pee lo! Loo chal rahi hai!
+      clip: {fileID: 8300000, guid: 3452758c4871f504c8489738e10617c7, type: 3}
+  - topic: 15
+    lines:
+    - id: HotCoat_1a
+      who: 0
+      text: Is garmi mein coat? Pagal hoon main!
+      clip: {fileID: 8300000, guid: b89ef02ff0cc26d439bcebfcc5e9fda7, type: 3}
+  - topic: 16
+    lines:
+    - id: RainReady_1a
+      who: 0
+      text: Baarish? Apna raincoat zindabad!
+      clip: {fileID: 8300000, guid: 3893068e4ab4262428c3054a0c5ee270, type: 3}
+  - topic: 17
+    lines:
+    - id: ColdReady_1a
+      who: 0
+      text: Jacket pehni hai, ab thand kya karay gi!
+      clip: {fileID: 8300000, guid: 12b61cd0d55ef0b49a963fbb8f1bd490, type: 3}
+  - topic: 18
+    lines:
+    - id: WearRaincoat_1a
+      who: 0
+      text: Ab aayi na baat! Baarish se bach gaya.
+      clip: {fileID: 8300000, guid: 76a7e9e9749c3c948a8f0b9f91a95de6, type: 3}
+  - topic: 19
+    lines:
+    - id: WearJacket_1a
+      who: 0
+      text: Ab aayi na baat! Thand ki chutti!
+      clip: {fileID: 8300000, guid: 202572746633c384189c3d2ac71f888a, type: 3}
+  - topic: 20
+    lines:
+    - id: CoatOff_1a
+      who: 0
+      text: Ahh, ab hawa lagi!
+      clip: {fileID: 8300000, guid: 5c4724298be3c8a46b2f35d648be9bc9, type: 3}
+  - topic: 21
+    lines:
+    - id: ManyCoins_1a
+      who: 0
+      text: Wah! Aaj toh paisay hi paisay!
+      clip: {fileID: 8300000, guid: f40d04fbf018ad24981df9872109c858, type: 3}
+  - topic: 21
+    lines:
+    - id: ManyCoins_2a
+      who: 0
+      text: Eidi mil gayi bhai!
+      clip: {fileID: 8300000, guid: 2994645bad60f6242a668c0771aeb4f7, type: 3}
+  - topic: 21
+    lines:
+    - id: ManyCoins_3a
+      who: 0
+      text: Aaj biryani pakki!
+      clip: {fileID: 8300000, guid: 2a87883d5535452449488e4ea9aca0c7, type: 3}
+  - topic: 22
+    lines:
+    - id: GoodJump_1a
+      who: 0
+      text: Yeh hui na baat!
+      clip: {fileID: 8300000, guid: 28d7cb090fe830b49b14deee086f6b53, type: 3}
+  - topic: 22
+    lines:
+    - id: GoodJump_2a
+      who: 0
+      text: Kya chalaang thi!
+      clip: {fileID: 8300000, guid: d9e6c4dbfade02b43b34d21a956cb385, type: 3}
+  - topic: 22
+    lines:
+    - id: GoodJump_3a
+      who: 0
+      text: Olympics walay kahan hain?
+      clip: {fileID: 8300000, guid: 1de5d80ea6c5ad243970eca7449bb9b9, type: 3}
+  - topic: 23
+    lines:
+    - id: Jetpack_1a
+      who: 0
+      text: Ab pakar ke dikhao!
+      clip: {fileID: 8300000, guid: f8307b424b758da41a540d0b6df7ab94, type: 3}
+  - topic: 23
+    lines:
+    - id: Jetpack_2a
+      who: 1
+      text: Oye! Neechay utar!
+      clip: {fileID: 8300000, guid: 217cbde0f400ad5409b064eb81574a62, type: 3}
+    - id: Jetpack_2b
+      who: 0
+      text: Oopar aa jao sir!
+      clip: {fileID: 8300000, guid: 1a99f3147e2b7b5408a0e3a757cb35ad, type: 3}
+  - topic: 24
+    lines:
+    - id: SpeedChai_1a
+      who: 0
+      text: Karak chai ka kamaal dekho!
+      clip: {fileID: 8300000, guid: 43af477d11ed3c740965431bdd7dadf7, type: 3}
+  - topic: 24
+    lines:
+    - id: SpeedChai_2a
+      who: 0
+      text: Chai pee li, ab koi nahi rok sakta!
+      clip: {fileID: 8300000, guid: 6e9d319be71acb347acd62b00583bb84, type: 3}
+  - topic: 25
+    lines:
+    - id: Saved_1a
+      who: 0
+      text: Shukar hai, dhaal thi!
+      clip: {fileID: 8300000, guid: 6dbfc5a6745efe7468556da3c04464e5, type: 3}
+  - topic: 26
+    lines:
+    - id: PedestrianCrossing_1a
+      who: 5
+      text: Rukna bhai, main guzar jaoon!
+      clip: {fileID: 8300000, guid: 36c1c4dea2b318642b709ef293da648c, type: 3}
+  - topic: 26
+    lines:
+    - id: PedestrianCrossing_2a
+      who: 0
+      text: Chacha, side pe!
+      clip: {fileID: 8300000, guid: 467ac6c010a439d458569e57290e6d3a, type: 3}
+  - topic: 27
+    lines:
+    - id: CartCrossing_1a
+      who: 3
+      text: Hatna bhai, rehri aa rahi hai!
+      clip: {fileID: 8300000, guid: b20ad517c4d365b4181bec85170de09b, type: 3}
+  - topic: 28
+    lines:
+    - id: FastBike_1a
+      who: 4
+      text: Hat jao, brake nahi hai!
+      clip: {fileID: 8300000, guid: d22291c5b9c03f04281532a4105e8f13, type: 3}
+  - topic: 28
+    lines:
+    - id: FastBike_2a
+      who: 0
+      text: Oye, one way hai yeh!
+      clip: {fileID: 8300000, guid: 5a5713c5a9859c9448f72594c714a767, type: 3}
+  - topic: 29
+    lines:
+    - id: BusStopping_1a
+      who: 5
+      text: Chalo chalo, Saddar, Tower!
+      clip: {fileID: 8300000, guid: 6914ea23e90fddd4bb1f67d9a09487b1, type: 3}
+  - topic: 30
+    lines:
+    - id: LaneRickshaw_1a
+      who: 5
+      text: Rickshaw side pe laga!
+      clip: {fileID: 8300000, guid: c41d42d981a70d24497e2cc3af68b3d3, type: 3}
+  - topic: 30
+    lines:
+    - id: LaneRickshaw_2a
+      who: 0
+      text: Indicator toh day detay!
+      clip: {fileID: 8300000, guid: d1a75c8f12dfbbe40b9258116d50f8f5, type: 3}
+  manners:
+  - topic: 7
+    weight: 100
+    chance: 1
+    rest: 0
+    fresh: 2
+  - topic: 0
+    weight: 90
+    chance: 1
+    rest: 0
+    fresh: 1
+  - topic: 18
+    weight: 95
+    chance: 1
+    rest: 0
+    fresh: 1
+  - topic: 19
+    weight: 95
+    chance: 1
+    rest: 0
+    fresh: 1
+  - topic: 20
+    weight: 95
+    chance: 0.6
+    rest: 0
+    fresh: 1
+  - topic: 2
+    weight: 78
+    chance: 1
+    rest: 6
+    fresh: 1.2
+  - topic: 5
+    weight: 72
+    chance: 1
+    rest: 8
+    fresh: 2
+  - topic: 1
+    weight: 64
+    chance: 0.9
+    rest: 7
+    fresh: 1.2
+  - topic: 6
+    weight: 58
+    chance: 0.85
+    rest: 8
+    fresh: 1.5
+  - topic: 26
+    weight: 62
+    chance: 0.9
+    rest: 8
+    fresh: 1
+  - topic: 27
+    weight: 62
+    chance: 0.9
+    rest: 8
+    fresh: 1
+  - topic: 28
+    weight: 62
+    chance: 0.9
+    rest: 8
+    fresh: 1
+  - topic: 29
+    weight: 60
+    chance: 0.9
+    rest: 8
+    fresh: 1.2
+  - topic: 30
+    weight: 60
+    chance: 0.8
+    rest: 10
+    fresh: 1
+  - topic: 12
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 13
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 14
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 15
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 16
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 17
+    weight: 52
+    chance: 1
+    rest: 0
+    fresh: 9
+  - topic: 23
+    weight: 50
+    chance: 1
+    rest: 12
+    fresh: 1.5
+  - topic: 24
+    weight: 48
+    chance: 1
+    rest: 12
+    fresh: 1.5
+  - topic: 25
+    weight: 48
+    chance: 1
+    rest: 8
+    fresh: 1
+  - topic: 3
+    weight: 46
+    chance: 0.9
+    rest: 25
+    fresh: 2.5
+  - topic: 4
+    weight: 40
+    chance: 0.7
+    rest: 11
+    fresh: 0.6
+  - topic: 21
+    weight: 34
+    chance: 0.9
+    rest: 20
+    fresh: 1.5
+  - topic: 8
+    weight: 28
+    chance: 0.8
+    rest: 14
+    fresh: 0.8
+  - topic: 9
+    weight: 24
+    chance: 0.55
+    rest: 16
+    fresh: 0.8
+  - topic: 10
+    weight: 24
+    chance: 0.7
+    rest: 16
+    fresh: 0.8
+  - topic: 22
+    weight: 20
+    chance: 0.22
+    rest: 22
+    fresh: 0.5
+  - topic: 11
+    weight: 10
+    chance: 0.85
+    rest: 10
+    fresh: 1
+  voices:
+  - name: Hero
+    color: {r: 1, g: 0.8235294, b: 0.22745098, a: 1}
+    volume: 1
+  - name: Police
+    color: {r: 0.49803922, g: 0.76862746, b: 1, a: 1}
+    volume: 1
+  - name: Chai wala
+    color: {r: 1, g: 0.6901961, b: 0.40392157, a: 1}
+    volume: 0.95
+  - name: Phal wala
+    color: {r: 0.6509804, g: 0.8901961, b: 0.41960785, a: 1}
+    volume: 0.95
+  - name: Rickshaw
+    color: {r: 0.43529412, g: 0.8784314, b: 0.78431374, a: 1}
+    volume: 0.95
+  - name: Uncle
+    color: {r: 0.9098039, g: 0.8784314, b: 0.8156863, a: 1}
+    volume: 0.95
+  - name: Aunty
+    color: {r: 1, g: 0.6509804, b: 0.7882353, a: 1}
+    volume: 0.95
+  pause: 2.2
+  urgent: 55
+  cuts: 25

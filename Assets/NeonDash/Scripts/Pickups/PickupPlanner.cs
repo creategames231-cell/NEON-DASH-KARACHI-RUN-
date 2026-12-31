@@ -40,7 +40,7 @@ namespace NeonDash
             if (way < 0 || planner.BusyUntil(way) > rowEnd) { lastEnd = rowEnd; lastLane = way < 0 ? lastLane : way; return; }
 
             bool sameWay = false;
-            foreach (var o in row) sameWay |= o.motion == Motions.SameWay && o.lane + 1 == lastLane;
+            foreach (var o in row) sameWay |= (o.motion == Motions.SameWay || o.motion == Motions.Stopping) && o.lane + 1 == lastLane;
             float from = lastEnd + 3f, until = rowStart - speed * 0.3f;
             // Lead from the last way through to this one.
             if (Mathf.Abs(way - lastLane) == 1 && !sameWay && Mathf.Max(planner.BusyUntil(lastLane), planner.BusyUntil(way)) <= from && until - from > 9f && Next() < 0.5f)
@@ -54,7 +54,8 @@ namespace NeonDash
                 from += n * Spacing;
             }
 
-            if (Next() < set.coinShare)
+            bool happens = false; foreach (var o in row) happens |= set.types[o.type].happening != StreetEvent.None;      // coins always show the safe way past an event
+            if (Next() < set.coinShare || happens)
             {
                 float jump = speed * jumpTime;
                 if (pass == PassBy.Jump)
@@ -68,12 +69,13 @@ namespace NeonDash
                 }
                 else
                 {
-                    int n = 5 + random.Next(4);
+                    int n = (happens ? 9 : 5) + random.Next(4);
                     float first = Mathf.Max(from, planner.BusyUntil(way), centre - (n - 1) * Spacing * 0.5f);      // not where a vehicle still comes along
                     for (int i = 0; i < n; i++) Coin(found, way - 1f, first + i * Spacing, pass == PassBy.Slide ? SlideHeight : GroundHeight);
                 }
             }
 
+            foreach (var o in row) if (o.motion == Motions.Walking) found.RemoveAll(p => Mathf.Abs(p.at - o.at) < set.types[o.type].halfLength + 0.45f);      // nobody walks through coins
             float end = rowEnd;
             foreach (var p in found) end = Mathf.Max(end, p.at);
             if (rowEnd >= nextPower)

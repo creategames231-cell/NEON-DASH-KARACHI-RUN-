@@ -39,7 +39,7 @@ namespace NeonDash.EditorTools
             var hero = BuildHero(clips, things, catalog); var police = BuildPolice(clips);
             var people = new People(clips, mats);
             var city = LoadKit(Art + "ND_KarachiCity.fbx");
-            var walkers = people.Walkers();
+            var walkers = people.Walkers(); Actors(mats);
             var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
             var obstacles = BuildObstacles(LoadKit(Art + "ND_KarachiTraffic.fbx"), mats, people);
             people.Dispose();
@@ -48,17 +48,33 @@ namespace NeonDash.EditorTools
             return $"built {chunks.Length} chunks, {obstacles.types.Length} obstacle types, {ScenePath}";
         }
 
+        /// <summary>Only the hero, then the scene.</summary>
+        public static string BuildHeroOnly() { RebuildHero(); return BuildSceneOnly(); }
+        public static string RebuildHero() { Materials(); BuildHero(Clips(), PowerUps.ToDictionary(n => n, n => AssetDatabase.LoadAssetAtPath<GameObject>(Out + "Pickup_" + n + ".prefab")), Catalog()); AssetDatabase.SaveAssets(); return "hero built"; }
+
+        /// <summary>Only the scene, from the prefabs that are there: for work on screens, weather, sound and dialogue.</summary>
+        [MenuItem("Neon Dash/Build Karachi Scene Only")]
+        public static string BuildSceneOnly()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "cancelled";
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); GameObject P(string n) => AssetDatabase.LoadAssetAtPath<GameObject>(Out + n + ".prefab") ?? throw new Exception(n + " is missing: build everything once");
+            var mats = Materials(); var catalog = Catalog();
+            BuildScene(scene, Layouts.Select((_, i) => P($"Karachi_{i + 1:00}")).ToArray(), P("Hero"), P("Police"), AssetDatabase.LoadAssetAtPath<ObstacleSet>(Data + "Obstacles_Karachi.asset"), PowerUps.ToDictionary(n => n, n => P("Pickup_" + n)), catalog, mats);
+            AssetDatabase.SaveAssets(); return "built " + ScenePath;
+        }
+
         /// <summary>Only the street pieces, for work on the shops and buildings: much faster than the whole level.</summary>
         [MenuItem("Neon Dash/Build Karachi Street and Traffic Only")]
         public static string BuildStreet()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "cancelled";
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var mats = Materials(); var people = new People(Clips(), mats); var city = LoadKit(Art + "ND_KarachiCity.fbx"); var walkers = people.Walkers();
+            var mats = Materials(); var people = new People(Clips(), mats); var city = LoadKit(Art + "ND_KarachiCity.fbx"); var walkers = people.Walkers(); Actors(mats);
             var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
             BuildObstacles(LoadKit(Art + "ND_KarachiTraffic.fbx"), mats, people); people.Dispose();
             var track = AssetDatabase.LoadAssetAtPath<TrackSettings>(Data + "Track_Karachi.asset"); track.chunks = chunks; EditorUtility.SetDirty(track); AssetDatabase.SaveAssets();
-            EditorSceneManager.OpenScene(ScenePath);
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            StartThings(UnityEngine.Object.FindAnyObjectByType<StartScene>().transform.Find("Things")); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return $"built {chunks.Length} chunks";
         }
 
@@ -256,9 +272,9 @@ namespace NeonDash.EditorTools
                 var jump = State(sm, "Jump", JumpAir()); jump.timeParameterActive = true; jump.timeParameter = "Air";
                 State(sm, "Land", JumpLand());
                 var slide = State(sm, "Slide", SlideClip()); slide.timeParameterActive = true; slide.timeParameter = "Low"; State(sm, "Stand", StandClip()); State(sm, "Fly", FlyClip());
-                State(sm, "Crash", clips["Death01"]).speed = 1.6f; State(sm, "Paint", PaintClip()); State(sm, "Hang", HangClip());
+                State(sm, "Crash", clips["Death01"]).speed = 1.6f; State(sm, "Paint", PaintClip()); State(sm, "Hang", HangClip()); Gestures(c);
             });
-            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Coats(go); Gear(go, a, things); SprayCan(go, a);
+            go.AddComponent<Kameez>(); go.AddComponent<HeroAnimator>(); Wire(go.AddComponent<OutfitView>(), ("catalog", catalog)); Coats(go); Gear(go, a, things); SprayCan(go, a); Face(go);
             var prefab = Fresh(go, "Hero");
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
@@ -522,32 +538,40 @@ namespace NeonDash.EditorTools
         static readonly string[][] Layouts =
         {
             new[] { "Street_A@0", "Empress_L@0", "B_Colonial_R@0", "B_Plaza_R@20", "Bunting@0", "Stall_R@9", "Bikes_R@27", "Stall_L@31" },
-            new[] { "Street_B@0", "B_FlatsA_L@0", "B_FlatsB_L@10", "B_Plaza_L@20", "B_FlatsC_R@0", "B_Colonial_R@20", "Gantry@13", "Stall_L@8", "Bikes_L@16", "Dhaba_R@28" },
+            new[] { "Street_B@0", "B_FlatsA_L@0", "B_FlatsB_L@10", "B_Plaza_L@20", "B_FlatsC_R@0", "B_Colonial_R@20", "Gantry@13", "Stall_L@8", "Bikes_L@16", "Dhaba_R@28", "Rickshaws_R@8.5" },
             new[] { "Street_A@0", "B_Colonial_L@0", "B_FlatsC_L@20", "B_FlatsA_R@0", "B_FlatsB_R@10", "B_Colonial_R@20", "Footbridge@30", "Dhaba_L@8", "Stall_R@14", "Bikes_R@7" },
             new[] { "Street_B@0", "B_Plaza_L@0", "B_FlatsB_L@20", "B_FlatsA_L@30", "B_FlatsC_R@0", "B_Plaza_R@20", "Bunting@0", "Dhaba_R@8", "Bikes_L@12", "Stall_L@28", "Stall_R@29" },
-            new[] { "Street_A@0", "B_FlatsC_L@0", "B_Colonial_L@20", "B_Plaza_R@0", "B_FlatsB_R@20", "B_FlatsA_R@30", "Stall_L@9", "Bikes_R@12", "Stall_R@32", "Dhaba_L@29" },
-            new[] { "Street_B@0", "B_FlatsB_L@0", "B_FlatsA_L@10", "B_Colonial_L@20", "B_Colonial_R@0", "B_FlatsC_R@20", "Bunting@0", "Bikes_L@14", "Stall_R@9", "Dhaba_R@28", "Stall_L@31" },
+            new[] { "Street_A@0", "B_FlatsC_L@0", "B_Colonial_L@20", "B_Plaza_R@0", "B_FlatsB_R@20", "B_FlatsA_R@30", "Stall_L@9", "Bikes_R@12", "Stall_R@32", "Dhaba_L@29", "Rickshaws_L@14" },
+            new[] { "Street_B@0", "B_FlatsB_L@0", "B_FlatsA_L@10", "B_Colonial_L@20", "B_Colonial_R@0", "B_FlatsC_R@20", "Bunting@0", "Bikes_L@14", "Stall_R@9", "Dhaba_R@28", "Stall_L@31", "Rickshaws_L@18.5" },
         };
         /// <summary>Behind the start, at the start, then Empress Market straight ahead: Saddar from the first second.</summary>
         static readonly int[] Opening = { 2, 3, 0, 1 };
 
         static GameObject BuildChunk(int index, string[] layout, Dictionary<string, MeshRenderer> kit, Dictionary<string, Material> mats, People people, GameObject[] walkers)
         {
-            var parts = new Dictionary<string, MeshRenderer>(kit); var place = new List<(string, float)> { ("Poles", 0f) }; int n = 0;
+            var parts = new Dictionary<string, MeshRenderer>(kit); var place = new List<(string, float)> { ("Poles", 0f) }; int n = 0; var alive = new List<(string, Vector3, float)>(); var spare = new List<GameObject>(); var boards = new List<(float side, float z)>(); Dictionary<string, MeshRenderer> traffic = null;
             void Person(string clip, float x, float z, float yaw, float y = 0.16f, bool woman = false)
             {
                 string id = "person" + n++; parts[id] = people.Pose(clip, (n * 0.37f + index * 0.13f) % 1f, new Vector3(x, y, z), yaw, 0.95f + 0.08f * ((n * 7 + index) % 5) / 4f, woman); place.Add((id, 0f));
             }
             foreach (var e in layout)
             {
-                var s = e.Split('@'); float z = float.Parse(s[1]); place.Add((s[0], z));
+                var s = e.Split('@'); float z = float.Parse(s[1]); if (!s[0].StartsWith("Rickshaws")) place.Add((s[0], z));
                 float side = s[0].EndsWith("_L") ? -1f : 1f, inwards = -side * 90f;
-                if (s[0].StartsWith("Stall")) { Person("Idle_Talking_Loop", side * 6.75f, z, inwards); Person("Idle_Loop", side * 5.7f, z + 1.75f, 180f - side * 20f, woman: true); }
-                if (s[0].StartsWith("Dhaba")) { Person("Idle_Talking_Loop", side * 7.25f, z + 1f, inwards); Person("Sitting_Idle_Loop", side * 6.1f, z + 3.72f, 0f); Person("Sitting_Talking_Loop", side * 6.9f, z + 4.82f, 180f); }
+                if (s[0].StartsWith("Stall")) { Alive("FruitWala" + (index + (int)z) % 2, side * 6.75f, z, inwards); Person("Idle_Loop", side * 5.7f, z + 1.75f, 180f - side * 20f, woman: true); }
+                if (s[0].StartsWith("Rickshaws")) { Stand(side, z); continue; }
+                if (s[0].StartsWith("Dhaba")) { Alive("ChaiWala", side * 7.25f, z + 1f, inwards); Alive("Drinker", side * 6.1f, z + 3.72f, 0f); Person("Sitting_Talking_Loop", side * 6.9f, z + 4.82f, 180f); }
                 if (s[0].StartsWith("B_Colonial") || s[0].StartsWith("B_FlatsC")) { bool pair = (index + (int)z / 10) % 2 == 0; Person("Idle_Talking_Loop", side * 7.5f, z + 4.55f, 20f * side, woman: pair); Person("Idle_Talking_Loop", side * 7.55f, z + 5.45f, 180f + 15f * side, woman: pair); }
                 if (s[0].StartsWith("B_Plaza")) Person("Idle_Loop", side * 7.6f, z + 11.5f, inwards);
             }
-            var mesh = Merge(parts, mats, place, out var used); MeshLodUtility.GenerateMeshLods(mesh, 3);
+            void Alive(string actor, float x, float z, float yaw) => alive.Add((actor, new Vector3(x, 0.16f, z), yaw));
+            void Stand(float side, float z)
+            {
+                traffic ??= LoadKit(Art + "ND_KarachiTraffic.fbx"); int i = 0;
+                foreach (var kind in new[] { "RickshawGreen", "RickshawBlue" }) { var r = UnityEngine.Object.Instantiate(traffic[kind], new Vector3(side * 6.35f, 0.16f, z + 1.5f + 3.4f * i), Quaternion.Euler(0f, side > 0f ? 4f : -5f, 0f)); string id = "stand" + side + i++; r.name = id; parts[id] = r; place.Add((id, 0f)); spare.Add(r.gameObject); }
+                Alive("Driver0", side * 5.45f, z + 7.35f, 28f * side); Alive("Driver1", side * 6.05f, z + 8.35f, 180f + 32f * side); boards.Add((side, z));
+            }
+            var mesh = Merge(parts, mats, place, out var used); foreach (var g in spare) UnityEngine.Object.DestroyImmediate(g); MeshLodUtility.GenerateMeshLods(mesh, 3);
             string name = $"Karachi_{index + 1:00}";
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.GetComponent<MeshFilter>().sharedMesh = Store(mesh, name);
@@ -558,9 +582,31 @@ namespace NeonDash.EditorTools
                 float side = i % 2 == 0 ? 1f : -1f;
                 w.transform.localPosition = new Vector3(side * 8.0f, 0.16f, 6f + i * 13f); w.transform.localRotation = Quaternion.Euler(0f, (index + i) % 2 == 0 ? 180f : 0f, 0f);
             }
+            foreach (var (actor, at, yaw) in alive) { var a = Actor(actor, go.transform).transform; a.localPosition = at; a.localRotation = Quaternion.Euler(0f, yaw, 0f); }
+            foreach (var (side, z) in boards) StandBoard(go.transform, side, z);
+            Spots(go, layout);
             var prefab = Fresh(go, name);
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        /// <summary>Where somebody calls out to the runner.</summary>
+        static void Spots(GameObject chunk, string[] layout)
+        {
+            foreach (var old in chunk.GetComponentsInChildren<TalkSpot>(true)) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            foreach (var e in layout)
+            {
+                var s = e.Split('@'); float side = s[0].EndsWith("_L") ? -1f : 1f, z = float.Parse(s[1]);
+                if (s[0].StartsWith("Dhaba")) Spot(TalkTopic.ChaiStall, z + 1f); else if (s[0].StartsWith("Stall")) Spot(TalkTopic.FruitStall, z); else if (s[0].StartsWith("Rickshaws")) Spot(TalkTopic.RickshawStand, z + 7.5f);
+                void Spot(TalkTopic what, float at) { var t = new GameObject("Talk_" + what).AddComponent<TalkSpot>(); t.topic = what; t.transform.SetParent(chunk.transform, false); t.transform.localPosition = new Vector3(side * 6.8f, 1.6f, at); }
+            }
+        }
+
+        /// <summary>Only those places again, in the finished street pieces.</summary>
+        public static string RefreshSpots()
+        {
+            for (int i = 0; i < Layouts.Length; i++) { string path = Out + $"Karachi_{i + 1:00}.prefab"; var go = PrefabUtility.LoadPrefabContents(path); try { Spots(go, Layouts[i]); PrefabUtility.SaveAsPrefabAsset(go, path); } finally { PrefabUtility.UnloadPrefabContents(go); } }
+            return "spots set";
         }
 
         /// <summary>Same reason as in Store: a prefab already in memory would keep pointing at the mesh that was just replaced.</summary>
@@ -604,7 +650,9 @@ namespace NeonDash.EditorTools
                 T("Water cans", new[] { Make("WaterCans") }, PassBy.Jump, Motions.Parked, 1.0f, 0.25f, 0f, 0.8f, 1.1f, 0f),
                 T("Fruit crates", new[] { Make("Crates") }, PassBy.Jump, Motions.Parked, 1.05f, 0.32f, 0f, 0.65f, 1.1f, 120f),
                 T("Police naka", new[] { NakaLane("NakaManned", nakaKit, mats, true) }, PassBy.Dodge, Motions.Parked, 1.05f, 1.25f, 0f, 2.6f, 0f, 0f), T("Naka barrier", new[] { NakaLane("NakaBarrier", nakaKit, mats, false) }, PassBy.Dodge, Motions.Parked, 1.05f, 1.25f, 0f, 2.6f, 0f, 0f),
+                T("Naka mobile", new[] { MobileLane(mats) }, PassBy.Dodge, Motions.Parked, 0.95f, 2.55f, 0f, 2.6f, 0f, 0f),
             };
+            set.types = set.types.Concat(Events(kit, mats, t => Driver(0f, 0.28f, t < 0.4f ? -0.18f : 0.12f, t))).ToArray();
             foreach (var t in set.types) t.arrests = t.name.Contains("aka");
             if (set.patterns.Length == 0) set.patterns = Patterns();     // hand-made changes survive a rebuild
             EditorUtility.SetDirty(set);
@@ -654,9 +702,10 @@ namespace NeonDash.EditorTools
             WireAll(pickups, "powerPrefabs", PowerUps.Skip(1).Select(n => things[n]));
             Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers), ("weather", weather));
             Wire(systems.AddComponent<GraphicsLevel>(), ("view", cam), ("sun", sun));
-            Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers), ("weather", weather), ("sky", sky2));
+            Sounds(sound, ("flow", flow), ("motor", motor), ("obstacles", field), ("pickups", pickups), ("powers", powers), ("weather", weather), ("sky", sky2)); BuildHappenings(motor, flow, field, sound, mats);
             BuildUi(flow, motor, score, powers, sound, catalog, hero.GetComponent<OutfitView>(), weather, field);
             var hud = UnityEngine.Object.FindAnyObjectByType<RunHud>(FindObjectsInactive.Include); Wire(hud, ("police", chaser)); var late = new SerializedObject(hud); late.FindProperty("cardDelay").floatValue = 4.2f; late.ApplyModifiedPropertiesWithoutUndo();     // the catch is seen first
+            BuildTalk(systems, flow, motor, field, pickups, powers, chaser, weather, sound); BuildMood(systems, flow, motor, chaser, weather, hero);
             Canvas.ForceUpdateCanvases(); EditorSceneManager.SaveScene(scene, ScenePath);
             // Karachi is the game now; the neon city stays in the build as a second environment.
             EditorBuildSettings.scenes = new[] { ScenePath, NeonCityBuilder.ScenePath }.Where(File.Exists).Select(p => new EditorBuildSettingsScene(p, true)).ToArray();

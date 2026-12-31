@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1001 &4345042731732261821
+--- !u!1001 &1128681684346083836
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -162,35 +162,35 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 78d3a1ac0f6e00746a48892f8a0a414f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 837756446842890178}
+      addedObject: {fileID: 8200022183721297598}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 78d3a1ac0f6e00746a48892f8a0a414f, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1934032139756136103}
+      addedObject: {fileID: 8341104383136738788}
   m_SourcePrefab: {fileID: 100100000, guid: 78d3a1ac0f6e00746a48892f8a0a414f, type: 3}
---- !u!1 &3498690555754735340 stripped
+--- !u!1 &245599917777429677 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 78d3a1ac0f6e00746a48892f8a0a414f, type: 3}
-  m_PrefabInstance: {fileID: 4345042731732261821}
+  m_PrefabInstance: {fileID: 1128681684346083836}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &837756446842890178
+--- !u!114 &8200022183721297598
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3498690555754735340}
+  m_GameObject: {fileID: 245599917777429677}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 268c8741f7690fa45820993c0324a283, type: 3}
   m_Name: 
   m_EditorClassIdentifier: NeonDash.Runtime::NeonDash.Kameez
---- !u!114 &1934032139756136103
+--- !u!114 &8341104383136738788
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3498690555754735340}
+  m_GameObject: {fileID: 245599917777429677}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 144611b3294528349b6b5a9e126b4431, type: 3}

@@ -15,9 +15,9 @@ MonoBehaviour:
   types:
   - name: Rickshaw
     variants:
-    - {fileID: 8441809978034894288, guid: c64892560c58c6e44a142ea709405be4, type: 3}
-    - {fileID: 9134798641061646161, guid: 7b2fe7fb17fc44c40b033c2d2cc8a903, type: 3}
-    - {fileID: 1486672473038446610, guid: da7b9624324486d4aad3099daa4b6c57, type: 3}
+    - {fileID: 7313661824360013252, guid: c64892560c58c6e44a142ea709405be4, type: 3}
+    - {fileID: 3408351359905664790, guid: 7b2fe7fb17fc44c40b033c2d2cc8a903, type: 3}
+    - {fileID: 60735904805782703, guid: da7b9624324486d4aad3099daa4b6c57, type: 3}
     pass: 0
     motions: 14
     halfWidth: 0.68
@@ -27,9 +27,11 @@ MonoBehaviour:
     weight: 4.5
     from: 0
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Minibus
     variants:
-    - {fileID: 5910683347587461007, guid: a0b1018f4cdbd7241a01454fcbba12e7, type: 3}
+    - {fileID: 6353728314043941977, guid: a0b1018f4cdbd7241a01454fcbba12e7, type: 3}
     pass: 0
     motions: 7
     halfWidth: 1.08
@@ -39,9 +41,11 @@ MonoBehaviour:
     weight: 1.2
     from: 250
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Parked motorbike
     variants:
-    - {fileID: 6511683903458739187, guid: 4c432884757a12340beb18e4b43d56e8, type: 3}
+    - {fileID: 3398831385484160275, guid: 4c432884757a12340beb18e4b43d56e8, type: 3}
     pass: 1
     motions: 1
     halfWidth: 0.38
@@ -51,9 +55,11 @@ MonoBehaviour:
     weight: 1.2
     from: 60
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Delivery bike
     variants:
-    - {fileID: 6473338265260514269, guid: b896ffe1e7fa630479dfb5106ceee756, type: 3}
+    - {fileID: 5046993363154195144, guid: b896ffe1e7fa630479dfb5106ceee756, type: 3}
     pass: 0
     motions: 6
     halfWidth: 0.4
@@ -63,9 +69,11 @@ MonoBehaviour:
     weight: 1.4
     from: 150
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Fruit cart
     variants:
-    - {fileID: 242031818831320798, guid: 2d608756562e7684eaf68e952f090801, type: 3}
+    - {fileID: 2880620984632626970, guid: 2d608756562e7684eaf68e952f090801, type: 3}
     pass: 0
     motions: 1
     halfWidth: 0.68
@@ -75,9 +83,11 @@ MonoBehaviour:
     weight: 1.2
     from: 0
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Road work barrier
     variants:
-    - {fileID: 3999497372832094910, guid: 11e14134652e4084c831b4a338bf7476, type: 3}
+    - {fileID: 25653085552563065, guid: 11e14134652e4084c831b4a338bf7476, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1
@@ -87,9 +97,11 @@ MonoBehaviour:
     weight: 1.6
     from: 0
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Low scaffold
     variants:
-    - {fileID: 1265605785861468842, guid: 2f49a96a48dfaad4fbd2d731ba37b82e, type: 3}
+    - {fileID: 6136934205418606656, guid: 2f49a96a48dfaad4fbd2d731ba37b82e, type: 3}
     pass: 2
     motions: 1
     halfWidth: 1.1
@@ -99,9 +111,11 @@ MonoBehaviour:
     weight: 1.8
     from: 90
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Water cans
     variants:
-    - {fileID: 8813667937993310214, guid: 1ef1663b4e47ee54b9ae229a224a9e17, type: 3}
+    - {fileID: 2275897478266031193, guid: 1ef1663b4e47ee54b9ae229a224a9e17, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1
@@ -111,9 +125,11 @@ MonoBehaviour:
     weight: 1.1
     from: 0
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Fruit crates
     variants:
-    - {fileID: 39561450497385259, guid: 2cafd5dfe9af18442b61047cdc2cbf56, type: 3}
+    - {fileID: 2202947995038203897, guid: 2cafd5dfe9af18442b61047cdc2cbf56, type: 3}
     pass: 1
     motions: 1
     halfWidth: 1.05
@@ -123,9 +139,11 @@ MonoBehaviour:
     weight: 1.1
     from: 120
     arrests: 0
+    happening: 0
+    pace: 0
   - name: Police naka
     variants:
-    - {fileID: 2845225605258018660, guid: a80324fbb30d57a4e998d7e05aff1293, type: 3}
+    - {fileID: 2839416477018417637, guid: a80324fbb30d57a4e998d7e05aff1293, type: 3}
     pass: 0
     motions: 1
     halfWidth: 1.05
@@ -135,9 +153,11 @@ MonoBehaviour:
     weight: 0
     from: 0
     arrests: 1
+    happening: 0
+    pace: 0
   - name: Naka barrier
     variants:
-    - {fileID: 8426145391539912351, guid: 86d95db12869a1444a3c0c1ceef30c87, type: 3}
+    - {fileID: 5704600170261921617, guid: 86d95db12869a1444a3c0c1ceef30c87, type: 3}
     pass: 0
     motions: 1
     halfWidth: 1.05
@@ -147,6 +167,94 @@ MonoBehaviour:
     weight: 0
     from: 0
     arrests: 1
+    happening: 0
+    pace: 0
+  - name: Naka mobile
+    variants:
+    - {fileID: 227456501205822208, guid: cd12535cf7dd83248a84fea054436a98, type: 3}
+    pass: 0
+    motions: 1
+    halfWidth: 0.95
+    halfLength: 2.55
+    bottom: 0
+    top: 2.6
+    weight: 0
+    from: 0
+    arrests: 1
+    happening: 0
+    pace: 0
+  - name: Crossing pedestrian
+    variants:
+    - {fileID: 1268427654257568489, guid: b93522ff4846eb943aa81d69b6fec8f4, type: 3}
+    - {fileID: 5943146470419847527, guid: 1d86c8f3ac14b934fa6f3459213fb7f1, type: 3}
+    - {fileID: 1366498520324304073, guid: 33c612d41994d6f4d8349258be6acc50, type: 3}
+    pass: 0
+    motions: 16
+    halfWidth: 0.34
+    halfLength: 0.3
+    bottom: 0
+    top: 1.75
+    weight: 0
+    from: 0
+    arrests: 0
+    happening: 1
+    pace: 1.3
+  - name: Pushed fruit cart
+    variants:
+    - {fileID: 2009432095439158538, guid: 9470c6082347fe346bbc12180f6d7653, type: 3}
+    pass: 0
+    motions: 16
+    halfWidth: 1.5
+    halfLength: 0.65
+    bottom: 0
+    top: 2.3
+    weight: 0
+    from: 300
+    arrests: 0
+    happening: 2
+    pace: 1.9
+  - name: Fast motorbike
+    variants:
+    - {fileID: 7324086716260210907, guid: 205215882c6fcd54a970c8d9aab56686, type: 3}
+    pass: 0
+    motions: 2
+    halfWidth: 0.4
+    halfLength: 0.95
+    bottom: 0
+    top: 1.75
+    weight: 0
+    from: 200
+    arrests: 0
+    happening: 3
+    pace: 1.1
+  - name: Stopping bus
+    variants:
+    - {fileID: 1301821974943224223, guid: 59a188013fff2b345bbbb8d9e93853f6, type: 3}
+    pass: 0
+    motions: 32
+    halfWidth: 1.08
+    halfLength: 3.1
+    bottom: 0
+    top: 2.6
+    weight: 0
+    from: 350
+    arrests: 0
+    happening: 4
+    pace: 0
+  - name: Turning rickshaw
+    variants:
+    - {fileID: 8779672193875028771, guid: f20494377af0d4c49b49b61020944b61, type: 3}
+    pass: 0
+    motions: 8
+    halfWidth: 0.68
+    halfLength: 1.4
+    bottom: 0
+    top: 1.95
+    weight: 0
+    from: 0
+    arrests: 0
+    happening: 5
+    pace: 0
   quietStart: 45
   easyGap: 1.75
   hardGap: 1.05
@@ -217,6 +325,11 @@ MonoBehaviour:
   firstNaka: 380
   nakaGap: {x: 450, y: 700}
   nakaRoom: 2.1
+  doubleNaka: 2200
+  doubleShare: 0.35
+  firstEvent: 240
+  eventGap: {x: 150, y: 260}
+  eventRoom: 1.6
   coinShare: 0.72
   firstPowerUp: 130
   powerUpGap: {x: 230, y: 380}

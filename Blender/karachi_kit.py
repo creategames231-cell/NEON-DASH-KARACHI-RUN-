@@ -896,7 +896,9 @@ def dhaba(side):
             p.tube((x, 0, z), (x, 2.5, z), .03, col=lin(0xA58A55), seg=5)
     sheet(p, lambda a, t: (x0 - .5 + (x1 - x0 + 1) * t, 2.4 + .35 * t - .13 * math.sin(math.pi * a) * (1 - .3 * t) + .015 * math.sin(a * 17), -.3 + 3.2 * a), 9, 4, "K_Paint", lin(0x3B7468), (0, 1, 0))
     p.quad((x0 - .3, 1.0, -.08), (x1 + .3, 1.0, -.08), (x1 + .3, .35, -.08), (x0 - .3, .35, -.08), "K_Paint", WOOD) if False else None
-    p.box(x0 - .02, x1 + .02, .1, .85, -.03, 0, "K_Paint", DARK, cells={"b": "sign3"} if side == "R" else {"b": "sign3"})
+    p.box(x0 - .02, x1 + .02, .1, .85, -.03, 0, "K_Paint", DARK, skip="b")
+    a, b = (x0 - .02, x1 + .02) if s > 0 else (x1 + .02, x0 - .02)      # the left stall is mirrored, its writing is not
+    p.quad((a, .1, -.03), (b, .1, -.03), (b, .85, -.03), (a, .85, -.03), "K_Atlas", W_, (0, 0, -1), "sign3")
     for z in (3.6, 4.7):                                   # benches
         p.box(5.7, 7.5, .42, .47, z, z + .34, "K_Paint", WOOD)
         for x in (5.8, 7.4):

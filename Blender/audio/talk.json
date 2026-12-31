@@ -1,0 +1,1070 @@
+{
+ "talks": [
+  {
+   "topic": "ChaseStart",
+   "lines": [
+    {
+     "id": "ChaseStart_1a",
+     "who": "Police",
+     "text": "Oye ruk! Aaj nahi bachay ga tu!",
+     "urdu": "اوئے رک! آج نہیں بچے گا تو!",
+     "hindi": "ओए रुक! आज नहीं बचेगा तू!"
+    },
+    {
+     "id": "ChaseStart_1b",
+     "who": "Hero",
+     "text": "Pakro agar pakar saktay ho!",
+     "urdu": "پکڑو اگر پکڑ سکتے ہو!",
+     "hindi": "पकड़ो अगर पकड़ सकते हो!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaseStart",
+   "lines": [
+    {
+     "id": "ChaseStart_2a",
+     "who": "Police",
+     "text": "Oye! Bus par kya likh raha hai?",
+     "urdu": "اوئے! بس پر کیا لکھ رہا ہے؟",
+     "hindi": "ओए! बस पर क्या लिख रहा है?"
+    },
+    {
+     "id": "ChaseStart_2b",
+     "who": "Hero",
+     "text": "Kuch nahi sir, bas art hai!",
+     "urdu": "کچھ نہیں سر، بس آرٹ ہے!",
+     "hindi": "कुछ नहीं सर, बस आर्ट है!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaseStart",
+   "lines": [
+    {
+     "id": "ChaseStart_3a",
+     "who": "Police",
+     "text": "Ruk ja beta, warna acha nahi hoga!",
+     "urdu": "رک جا بیٹا، ورنہ اچھا نہیں ہوگا!",
+     "hindi": "रुक जा बेटा, वरना अच्छा नहीं होगा!"
+    },
+    {
+     "id": "ChaseStart_3b",
+     "who": "Hero",
+     "text": "Pehlay pakar toh lo!",
+     "urdu": "پہلے پکڑ تو لو!",
+     "hindi": "पहले पकड़ तो लो!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaseStart",
+   "lines": [
+    {
+     "id": "ChaseStart_4a",
+     "who": "Police",
+     "text": "Phir tu? Aaj toh thanay chalay ga!",
+     "urdu": "پھر تو؟ آج تو تھانے چلے گا!",
+     "hindi": "फिर तू? आज तो थाने चलेगा!"
+    },
+    {
+     "id": "ChaseStart_4b",
+     "who": "Hero",
+     "text": "Aaj nahi sir, kal aa jaoon ga!",
+     "urdu": "آج نہیں سر، کل آ جاؤں گا!",
+     "hindi": "आज नहीं सर, कल आ जाऊँगा!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceClose",
+   "lines": [
+    {
+     "id": "PoliceClose_1a",
+     "who": "Hero",
+     "text": "Yaar yeh police peechay hi par gayi!",
+     "urdu": "یار یہ پولیس پیچھے ہی پڑ گئی!",
+     "hindi": "यार ये पुलिस पीछे ही पड़ गई!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceClose",
+   "lines": [
+    {
+     "id": "PoliceClose_2a",
+     "who": "Police",
+     "text": "Ab aaya na haath mein!",
+     "urdu": "اب آیا نا ہاتھ میں!",
+     "hindi": "अब आया ना हाथ में!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceClose",
+   "lines": [
+    {
+     "id": "PoliceClose_3a",
+     "who": "Police",
+     "text": "Bas beta, khel khatam!",
+     "urdu": "بس بیٹا، کھیل ختم!",
+     "hindi": "बस बेटा, खेल ख़तम!"
+    },
+    {
+     "id": "PoliceClose_3b",
+     "who": "Hero",
+     "text": "Abhi kahan sir!",
+     "urdu": "ابھی کہاں سر!",
+     "hindi": "अभी कहाँ सर!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceClose",
+   "lines": [
+    {
+     "id": "PoliceClose_4a",
+     "who": "Hero",
+     "text": "Aray baap ray, itna paas!",
+     "urdu": "ارے باپ رے، اتنا پاس!",
+     "hindi": "अरे बाप रे, इतना पास!"
+    }
+   ]
+  },
+  {
+   "topic": "LastChance",
+   "lines": [
+    {
+     "id": "LastChance_1a",
+     "who": "Police",
+     "text": "Ek qadam aur, phir tu gaya!",
+     "urdu": "ایک قدم اور، پھر تو گیا!",
+     "hindi": "एक क़दम और, फिर तू गया!"
+    }
+   ]
+  },
+  {
+   "topic": "LastChance",
+   "lines": [
+    {
+     "id": "LastChance_2a",
+     "who": "Hero",
+     "text": "Ya Allah, bas is baar bacha lay!",
+     "urdu": "یا اللہ، بس اس بار بچا لے!",
+     "hindi": "या अल्लाह, बस इस बार बचा ले!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceGone",
+   "lines": [
+    {
+     "id": "PoliceGone_1a",
+     "who": "Hero",
+     "text": "Uff! Baal baal bach gaya!",
+     "urdu": "اف! بال بال بچ گیا!",
+     "hindi": "उफ़! बाल बाल बच गया!"
+    },
+    {
+     "id": "PoliceGone_1b",
+     "who": "Police",
+     "text": "Ruk ja! Agli baar nahi bachay ga!",
+     "urdu": "رک جا! اگلی بار نہیں بچے گا!",
+     "hindi": "रुक जा! अगली बार नहीं बचेगा!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceGone",
+   "lines": [
+    {
+     "id": "PoliceGone_2a",
+     "who": "Police",
+     "text": "Hai Allah, meri saans!",
+     "urdu": "ہائے اللہ، میری سانس!",
+     "hindi": "हाय अल्लाह, मेरी साँस!"
+    },
+    {
+     "id": "PoliceGone_2b",
+     "who": "Hero",
+     "text": "Sir, thori exercise kiya karein!",
+     "urdu": "سر، تھوڑی ایکسرسائز کیا کریں!",
+     "hindi": "सर, थोड़ी एक्सरसाइज़ किया करें!"
+    }
+   ]
+  },
+  {
+   "topic": "PoliceGone",
+   "lines": [
+    {
+     "id": "PoliceGone_3a",
+     "who": "Hero",
+     "text": "Lagta hai thak gaye sir!",
+     "urdu": "لگتا ہے تھک گئے سر!",
+     "hindi": "लगता है थक गए सर!"
+    }
+   ]
+  },
+  {
+   "topic": "NearMiss",
+   "lines": [
+    {
+     "id": "NearMiss_1a",
+     "who": "Hero",
+     "text": "Uff! Bach gaya!",
+     "urdu": "اف! بچ گیا!",
+     "hindi": "उफ़! बच गया!"
+    }
+   ]
+  },
+  {
+   "topic": "NearMiss",
+   "lines": [
+    {
+     "id": "NearMiss_2a",
+     "who": "Hero",
+     "text": "Aray! Itna qareeb!",
+     "urdu": "ارے! اتنا قریب!",
+     "hindi": "अरे! इतना क़रीब!"
+    }
+   ]
+  },
+  {
+   "topic": "NearMiss",
+   "lines": [
+    {
+     "id": "NearMiss_3a",
+     "who": "Rickshaw",
+     "text": "Aray bhai, dekh ke!",
+     "urdu": "ارے بھائی، دیکھ کے!",
+     "hindi": "अरे भाई, देख के!"
+    }
+   ]
+  },
+  {
+   "topic": "NearMiss",
+   "lines": [
+    {
+     "id": "NearMiss_4a",
+     "who": "Rickshaw",
+     "text": "Marnay ka shauq hai kya?",
+     "urdu": "مرنے کا شوق ہے کیا؟",
+     "hindi": "मरने का शौक़ है क्या?"
+    },
+    {
+     "id": "NearMiss_4b",
+     "who": "Hero",
+     "text": "Maaf karna bhai!",
+     "urdu": "معاف کرنا بھائی!",
+     "hindi": "माफ़ करना भाई!"
+    }
+   ]
+  },
+  {
+   "topic": "NearMiss",
+   "lines": [
+    {
+     "id": "NearMiss_5a",
+     "who": "Hero",
+     "text": "Ammi ki duaen kaam aa gayin!",
+     "urdu": "امی کی دعائیں کام آ گئیں!",
+     "hindi": "अम्मी की दुआएँ काम आ गईं!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaAhead",
+   "lines": [
+    {
+     "id": "NakaAhead_1a",
+     "who": "Police",
+     "text": "Ruko bhai! Aagay checking hai!",
+     "urdu": "رکو بھائی! آگے چیکنگ ہے!",
+     "hindi": "रुको भाई! आगे चेकिंग है!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaAhead",
+   "lines": [
+    {
+     "id": "NakaAhead_2a",
+     "who": "Police",
+     "text": "Kidhar bhaag rahay ho?",
+     "urdu": "کدھر بھاگ رہے ہو؟",
+     "hindi": "किधर भाग रहे हो?"
+    },
+    {
+     "id": "NakaAhead_2b",
+     "who": "Hero",
+     "text": "Ghar ja raha hoon sir!",
+     "urdu": "گھر جا رہا ہوں سر!",
+     "hindi": "घर जा रहा हूँ सर!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaAhead",
+   "lines": [
+    {
+     "id": "NakaAhead_3a",
+     "who": "Police",
+     "text": "Naka laga hai, ruk jao!",
+     "urdu": "ناکہ لگا ہے، رک جاؤ!",
+     "hindi": "नाका लगा है, रुक जाओ!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaAhead",
+   "lines": [
+    {
+     "id": "NakaAhead_4a",
+     "who": "Police",
+     "text": "Shanakhti card dikhao!",
+     "urdu": "شناختی کارڈ دکھاؤ!",
+     "hindi": "शनाख़्ती कार्ड दिखाओ!"
+    },
+    {
+     "id": "NakaAhead_4b",
+     "who": "Hero",
+     "text": "Ghar bhool aaya sir!",
+     "urdu": "گھر بھول آیا سر!",
+     "hindi": "घर भूल आया सर!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaEscaped",
+   "lines": [
+    {
+     "id": "NakaEscaped_1a",
+     "who": "Police",
+     "text": "Aray! Nikal gaya haath se!",
+     "urdu": "ارے! نکل گیا ہاتھ سے!",
+     "hindi": "अरे! निकल गया हाथ से!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaEscaped",
+   "lines": [
+    {
+     "id": "NakaEscaped_2a",
+     "who": "Police",
+     "text": "Pakro usay! Bhaag gaya!",
+     "urdu": "پکڑو اسے! بھاگ گیا!",
+     "hindi": "पकड़ो उसे! भाग गया!"
+    },
+    {
+     "id": "NakaEscaped_2b",
+     "who": "Hero",
+     "text": "Khuda hafiz sir!",
+     "urdu": "خدا حافظ سر!",
+     "hindi": "ख़ुदा हाफ़िज़ सर!"
+    }
+   ]
+  },
+  {
+   "topic": "NakaEscaped",
+   "lines": [
+    {
+     "id": "NakaEscaped_3a",
+     "who": "Hero",
+     "text": "Naka? Kaunsa naka?",
+     "urdu": "ناکہ؟ کون سا ناکہ؟",
+     "hindi": "नाका? कौन सा नाका?"
+    }
+   ]
+  },
+  {
+   "topic": "Caught",
+   "lines": [
+    {
+     "id": "Caught_1a",
+     "who": "Police",
+     "text": "Pakra gaya! Chalo thanay!",
+     "urdu": "پکڑا گیا! چلو تھانے!",
+     "hindi": "पकड़ा गया! चलो थाने!"
+    },
+    {
+     "id": "Caught_1b",
+     "who": "Hero",
+     "text": "Sir, pehlay ek cup chai ho jaye?",
+     "urdu": "سر، پہلے ایک کپ چائے ہو جائے؟",
+     "hindi": "सर, पहले एक कप चाय हो जाए?"
+    }
+   ]
+  },
+  {
+   "topic": "Caught",
+   "lines": [
+    {
+     "id": "Caught_2a",
+     "who": "Police",
+     "text": "Bohat bhaga tu! Ab aaram kar!",
+     "urdu": "بہت بھاگا تو! اب آرام کر!",
+     "hindi": "बहुत भागा तू! अब आराम कर!"
+    },
+    {
+     "id": "Caught_2b",
+     "who": "Hero",
+     "text": "Ammi ko mat batana!",
+     "urdu": "امی کو مت بتانا!",
+     "hindi": "अम्मी को मत बताना!"
+    }
+   ]
+  },
+  {
+   "topic": "Caught",
+   "lines": [
+    {
+     "id": "Caught_3a",
+     "who": "Police",
+     "text": "Kaha tha na, nahi bachay ga!",
+     "urdu": "کہا تھا نا، نہیں بچے گا!",
+     "hindi": "कहा था ना, नहीं बचेगा!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaiStall",
+   "lines": [
+    {
+     "id": "ChaiStall_1a",
+     "who": "ChaiWala",
+     "text": "Boss! Ek cup chai peetay jao!",
+     "urdu": "باس! ایک کپ چائے پیتے جاؤ!",
+     "hindi": "बॉस! एक कप चाय पीते जाओ!"
+    },
+    {
+     "id": "ChaiStall_1b",
+     "who": "Hero",
+     "text": "Baad mein bhai, abhi jaan bachani hai!",
+     "urdu": "بعد میں بھائی، ابھی جان بچانی ہے!",
+     "hindi": "बाद में भाई, अभी जान बचानी है!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaiStall",
+   "lines": [
+    {
+     "id": "ChaiStall_2a",
+     "who": "ChaiWala",
+     "text": "Chai garam hai bhai!",
+     "urdu": "چائے گرم ہے بھائی!",
+     "hindi": "चाय गरम है भाई!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaiStall",
+   "lines": [
+    {
+     "id": "ChaiStall_3a",
+     "who": "ChaiWala",
+     "text": "Aray ruk jao, chai toh peetay jao!",
+     "urdu": "ارے رک جاؤ، چائے تو پیتے جاؤ!",
+     "hindi": "अरे रुक जाओ, चाय तो पीते जाओ!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaiStall",
+   "lines": [
+    {
+     "id": "ChaiStall_4a",
+     "who": "ChaiWala",
+     "text": "Garma garam doodh patti!",
+     "urdu": "گرما گرم دودھ پتی!",
+     "hindi": "गरमा गरम दूध पत्ती!"
+    },
+    {
+     "id": "ChaiStall_4b",
+     "who": "Hero",
+     "text": "Meri taraf se udhaar!",
+     "urdu": "میری طرف سے ادھار!",
+     "hindi": "मेरी तरफ़ से उधार!"
+    }
+   ]
+  },
+  {
+   "topic": "ChaiStall",
+   "lines": [
+    {
+     "id": "ChaiStall_5a",
+     "who": "ChaiWala",
+     "text": "Bhai, pichla udhaar toh detay jao!",
+     "urdu": "بھائی، پچھلا ادھار تو دیتے جاؤ!",
+     "hindi": "भाई, पिछला उधार तो देते जाओ!"
+    },
+    {
+     "id": "ChaiStall_5b",
+     "who": "Hero",
+     "text": "Kal pakka!",
+     "urdu": "کل پکا!",
+     "hindi": "कल पक्का!"
+    }
+   ]
+  },
+  {
+   "topic": "FruitStall",
+   "lines": [
+    {
+     "id": "FruitStall_1a",
+     "who": "FruitWala",
+     "text": "Meethay aam lay lo, meethay aam!",
+     "urdu": "میٹھے آم لے لو، میٹھے آم!",
+     "hindi": "मीठे आम ले लो, मीठे आम!"
+    }
+   ]
+  },
+  {
+   "topic": "FruitStall",
+   "lines": [
+    {
+     "id": "FruitStall_2a",
+     "who": "FruitWala",
+     "text": "Taaza kela, sasta kela!",
+     "urdu": "تازہ کیلا، سستا کیلا!",
+     "hindi": "ताज़ा केला, सस्ता केला!"
+    }
+   ]
+  },
+  {
+   "topic": "FruitStall",
+   "lines": [
+    {
+     "id": "FruitStall_3a",
+     "who": "FruitWala",
+     "text": "Aray meri rehri bacha ke!",
+     "urdu": "ارے میری ریڑھی بچا کے!",
+     "hindi": "अरे मेरी रेहड़ी बचा के!"
+    },
+    {
+     "id": "FruitStall_3b",
+     "who": "Hero",
+     "text": "Fikar na karo chacha!",
+     "urdu": "فکر نہ کرو چاچا!",
+     "hindi": "फ़िकर ना करो चाचा!"
+    }
+   ]
+  },
+  {
+   "topic": "RickshawStand",
+   "lines": [
+    {
+     "id": "RickshawStand_1a",
+     "who": "Rickshaw",
+     "text": "Aao bhai, Saddar chaltay hain!",
+     "urdu": "آؤ بھائی، صدر چلتے ہیں!",
+     "hindi": "आओ भाई, सदर चलते हैं!"
+    },
+    {
+     "id": "RickshawStand_1b",
+     "who": "Hero",
+     "text": "Aaj paidal hi theek hoon!",
+     "urdu": "آج پیدل ہی ٹھیک ہوں!",
+     "hindi": "आज पैदल ही ठीक हूँ!"
+    }
+   ]
+  },
+  {
+   "topic": "RickshawStand",
+   "lines": [
+    {
+     "id": "RickshawStand_2a",
+     "who": "Rickshaw",
+     "text": "Meter se chaloon ga bhai!",
+     "urdu": "میٹر سے چلوں گا بھائی!",
+     "hindi": "मीटर से चलूँगा भाई!"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_1a",
+     "who": "Uncle",
+     "text": "Yeh Karachi ki traffic hai bhai!",
+     "urdu": "یہ کراچی کی ٹریفک ہے بھائی!",
+     "hindi": "ये कराची की ट्रैफ़िक है भाई!"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_2a",
+     "who": "Uncle",
+     "text": "Beta araam se bhaago!",
+     "urdu": "بیٹا آرام سے بھاگو!",
+     "hindi": "बेटा आराम से भागो!"
+    },
+    {
+     "id": "Street_2b",
+     "who": "Hero",
+     "text": "Araam se? Police peechay hai!",
+     "urdu": "آرام سے؟ پولیس پیچھے ہے!",
+     "hindi": "आराम से? पुलिस पीछे है!"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_3a",
+     "who": "Uncle",
+     "text": "Allah khair karay!",
+     "urdu": "اللہ خیر کرے!",
+     "hindi": "अल्लाह ख़ैर करे!"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_4a",
+     "who": "Aunty",
+     "text": "Haye Allah, yeh kaun hai?",
+     "urdu": "ہائے اللہ، یہ کون ہے؟",
+     "hindi": "हाय अल्लाह, ये कौन है?"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_5a",
+     "who": "Aunty",
+     "text": "Aray larkay, sambhal ke!",
+     "urdu": "ارے لڑکے، سنبھل کے!",
+     "hindi": "अरे लड़के, संभल के!"
+    },
+    {
+     "id": "Street_5b",
+     "who": "Hero",
+     "text": "Ji aunty, maaf kar dein!",
+     "urdu": "جی آنٹی، معاف کر دیں!",
+     "hindi": "जी आंटी, माफ़ कर दें!"
+    }
+   ]
+  },
+  {
+   "topic": "Street",
+   "lines": [
+    {
+     "id": "Street_6a",
+     "who": "Uncle",
+     "text": "Aaj kal ke larkay, tauba!",
+     "urdu": "آج کل کے لڑکے، توبہ!",
+     "hindi": "आज कल के लड़के, तौबा!"
+    }
+   ]
+  },
+  {
+   "topic": "RainStart",
+   "lines": [
+    {
+     "id": "RainStart_1a",
+     "who": "ChaiWala",
+     "text": "Aray bhai, baarish shuru ho gayi!",
+     "urdu": "ارے بھائی، بارش شروع ہو گئی!",
+     "hindi": "अरे भाई, बारिश शुरू हो गई!"
+    },
+    {
+     "id": "RainStart_1b",
+     "who": "Hero",
+     "text": "Ab raincoat kahan se laoon?",
+     "urdu": "اب رین کوٹ کہاں سے لاؤں؟",
+     "hindi": "अब रेनकोट कहाँ से लाऊँ?"
+    }
+   ]
+  },
+  {
+   "topic": "RainStart",
+   "lines": [
+    {
+     "id": "RainStart_2a",
+     "who": "Hero",
+     "text": "Sarak toh sabun ban gayi hai!",
+     "urdu": "سڑک تو صابن بن گئی ہے!",
+     "hindi": "सड़क तो साबुन बन गई है!"
+    }
+   ]
+  },
+  {
+   "topic": "RainStart",
+   "lines": [
+    {
+     "id": "RainStart_3a",
+     "who": "Uncle",
+     "text": "Do boond gireen, aur bijli gayi!",
+     "urdu": "دو بوند گریں، اور بجلی گئی!",
+     "hindi": "दो बूँद गिरीं, और बिजली गई!"
+    }
+   ]
+  },
+  {
+   "topic": "ColdStart",
+   "lines": [
+    {
+     "id": "ColdStart_1a",
+     "who": "Hero",
+     "text": "Itni thand! Jacket ghar bhool aaya!",
+     "urdu": "اتنی ٹھنڈ! جیکٹ گھر بھول آیا!",
+     "hindi": "इतनी ठंड! जैकेट घर भूल आया!"
+    }
+   ]
+  },
+  {
+   "topic": "ColdStart",
+   "lines": [
+    {
+     "id": "ColdStart_2a",
+     "who": "Uncle",
+     "text": "Karachi mein bhi sardi aa gayi!",
+     "urdu": "کراچی میں بھی سردی آ گئی!",
+     "hindi": "कराची में भी सर्दी आ गई!"
+    }
+   ]
+  },
+  {
+   "topic": "HotStart",
+   "lines": [
+    {
+     "id": "HotStart_1a",
+     "who": "Hero",
+     "text": "Uff, yeh garmi maar daalay gi!",
+     "urdu": "اف، یہ گرمی مار ڈالے گی!",
+     "hindi": "उफ़, ये गर्मी मार डालेगी!"
+    }
+   ]
+  },
+  {
+   "topic": "HotStart",
+   "lines": [
+    {
+     "id": "HotStart_2a",
+     "who": "Uncle",
+     "text": "Beta, pani pee lo! Loo chal rahi hai!",
+     "urdu": "بیٹا، پانی پی لو! لو چل رہی ہے!",
+     "hindi": "बेटा, पानी पी लो! लू चल रही है!"
+    }
+   ]
+  },
+  {
+   "topic": "HotCoat",
+   "lines": [
+    {
+     "id": "HotCoat_1a",
+     "who": "Hero",
+     "text": "Is garmi mein coat? Pagal hoon main!",
+     "urdu": "اس گرمی میں کوٹ؟ پاگل ہوں میں!",
+     "hindi": "इस गर्मी में कोट? पागल हूँ मैं!"
+    }
+   ]
+  },
+  {
+   "topic": "RainReady",
+   "lines": [
+    {
+     "id": "RainReady_1a",
+     "who": "Hero",
+     "text": "Baarish? Apna raincoat zindabad!",
+     "urdu": "بارش؟ اپنا رین کوٹ زندہ باد!",
+     "hindi": "बारिश? अपना रेनकोट ज़िंदाबाद!"
+    }
+   ]
+  },
+  {
+   "topic": "ColdReady",
+   "lines": [
+    {
+     "id": "ColdReady_1a",
+     "who": "Hero",
+     "text": "Jacket pehni hai, ab thand kya karay gi!",
+     "urdu": "جیکٹ پہنی ہے، اب ٹھنڈ کیا کرے گی!",
+     "hindi": "जैकेट पहनी है, अब ठंड क्या करेगी!"
+    }
+   ]
+  },
+  {
+   "topic": "WearRaincoat",
+   "lines": [
+    {
+     "id": "WearRaincoat_1a",
+     "who": "Hero",
+     "text": "Ab aayi na baat! Baarish se bach gaya.",
+     "urdu": "اب آئی نا بات! بارش سے بچ گیا۔",
+     "hindi": "अब आई ना बात! बारिश से बच गया।"
+    }
+   ]
+  },
+  {
+   "topic": "WearJacket",
+   "lines": [
+    {
+     "id": "WearJacket_1a",
+     "who": "Hero",
+     "text": "Ab aayi na baat! Thand ki chutti!",
+     "urdu": "اب آئی نا بات! ٹھنڈ کی چھٹی!",
+     "hindi": "अब आई ना बात! ठंड की छुट्टी!"
+    }
+   ]
+  },
+  {
+   "topic": "CoatOff",
+   "lines": [
+    {
+     "id": "CoatOff_1a",
+     "who": "Hero",
+     "text": "Ahh, ab hawa lagi!",
+     "urdu": "آہ، اب ہوا لگی!",
+     "hindi": "आह, अब हवा लगी!"
+    }
+   ]
+  },
+  {
+   "topic": "ManyCoins",
+   "lines": [
+    {
+     "id": "ManyCoins_1a",
+     "who": "Hero",
+     "text": "Wah! Aaj toh paisay hi paisay!",
+     "urdu": "واہ! آج تو پیسے ہی پیسے!",
+     "hindi": "वाह! आज तो पैसे ही पैसे!"
+    }
+   ]
+  },
+  {
+   "topic": "ManyCoins",
+   "lines": [
+    {
+     "id": "ManyCoins_2a",
+     "who": "Hero",
+     "text": "Eidi mil gayi bhai!",
+     "urdu": "عیدی مل گئی بھائی!",
+     "hindi": "ईदी मिल गई भाई!"
+    }
+   ]
+  },
+  {
+   "topic": "ManyCoins",
+   "lines": [
+    {
+     "id": "ManyCoins_3a",
+     "who": "Hero",
+     "text": "Aaj biryani pakki!",
+     "urdu": "آج بریانی پکی!",
+     "hindi": "आज बिरयानी पक्की!"
+    }
+   ]
+  },
+  {
+   "topic": "GoodJump",
+   "lines": [
+    {
+     "id": "GoodJump_1a",
+     "who": "Hero",
+     "text": "Yeh hui na baat!",
+     "urdu": "یہ ہوئی نا بات!",
+     "hindi": "ये हुई ना बात!"
+    }
+   ]
+  },
+  {
+   "topic": "GoodJump",
+   "lines": [
+    {
+     "id": "GoodJump_2a",
+     "who": "Hero",
+     "text": "Kya chalaang thi!",
+     "urdu": "کیا چھلانگ تھی!",
+     "hindi": "क्या छलाँग थी!"
+    }
+   ]
+  },
+  {
+   "topic": "GoodJump",
+   "lines": [
+    {
+     "id": "GoodJump_3a",
+     "who": "Hero",
+     "text": "Olympics walay kahan hain?",
+     "urdu": "اولمپکس والے کہاں ہیں؟",
+     "hindi": "ओलंपिक्स वाले कहाँ हैं?"
+    }
+   ]
+  },
+  {
+   "topic": "Jetpack",
+   "lines": [
+    {
+     "id": "Jetpack_1a",
+     "who": "Hero",
+     "text": "Ab pakar ke dikhao!",
+     "urdu": "اب پکڑ کے دکھاؤ!",
+     "hindi": "अब पकड़ के दिखाओ!"
+    }
+   ]
+  },
+  {
+   "topic": "Jetpack",
+   "lines": [
+    {
+     "id": "Jetpack_2a",
+     "who": "Police",
+     "text": "Oye! Neechay utar!",
+     "urdu": "اوئے! نیچے اتر!",
+     "hindi": "ओए! नीचे उतर!"
+    },
+    {
+     "id": "Jetpack_2b",
+     "who": "Hero",
+     "text": "Oopar aa jao sir!",
+     "urdu": "اوپر آ جاؤ سر!",
+     "hindi": "ऊपर आ जाओ सर!"
+    }
+   ]
+  },
+  {
+   "topic": "SpeedChai",
+   "lines": [
+    {
+     "id": "SpeedChai_1a",
+     "who": "Hero",
+     "text": "Karak chai ka kamaal dekho!",
+     "urdu": "کڑک چائے کا کمال دیکھو!",
+     "hindi": "कड़क चाय का कमाल देखो!"
+    }
+   ]
+  },
+  {
+   "topic": "SpeedChai",
+   "lines": [
+    {
+     "id": "SpeedChai_2a",
+     "who": "Hero",
+     "text": "Chai pee li, ab koi nahi rok sakta!",
+     "urdu": "چائے پی لی، اب کوئی نہیں روک سکتا!",
+     "hindi": "चाय पी ली, अब कोई नहीं रोक सकता!"
+    }
+   ]
+  },
+  {
+   "topic": "Saved",
+   "lines": [
+    {
+     "id": "Saved_1a",
+     "who": "Hero",
+     "text": "Shukar hai, dhaal thi!",
+     "urdu": "شکر ہے، ڈھال تھی!",
+     "hindi": "शुक्र है, ढाल थी!"
+    }
+   ]
+  },
+  {
+   "topic": "PedestrianCrossing",
+   "lines": [
+    {
+     "id": "PedestrianCrossing_1a",
+     "who": "Uncle",
+     "text": "Rukna bhai, main guzar jaoon!",
+     "urdu": "رکنا بھائی، میں گزر جاؤں!",
+     "hindi": "रुकना भाई, मैं गुज़र जाऊँ!"
+    }
+   ]
+  },
+  {
+   "topic": "PedestrianCrossing",
+   "lines": [
+    {
+     "id": "PedestrianCrossing_2a",
+     "who": "Hero",
+     "text": "Chacha, side pe!",
+     "urdu": "چاچا، سائیڈ پہ!",
+     "hindi": "चाचा, साइड पे!"
+    }
+   ]
+  },
+  {
+   "topic": "CartCrossing",
+   "lines": [
+    {
+     "id": "CartCrossing_1a",
+     "who": "FruitWala",
+     "text": "Hatna bhai, rehri aa rahi hai!",
+     "urdu": "ہٹنا بھائی، ریڑھی آ رہی ہے!",
+     "hindi": "हटना भाई, रेहड़ी आ रही है!"
+    }
+   ]
+  },
+  {
+   "topic": "FastBike",
+   "lines": [
+    {
+     "id": "FastBike_1a",
+     "who": "Rickshaw",
+     "text": "Hat jao, brake nahi hai!",
+     "urdu": "ہٹ جاؤ، بریک نہیں ہے!",
+     "hindi": "हट जाओ, ब्रेक नहीं है!"
+    }
+   ]
+  },
+  {
+   "topic": "FastBike",
+   "lines": [
+    {
+     "id": "FastBike_2a",
+     "who": "Hero",
+     "text": "Oye, one way hai yeh!",
+     "urdu": "اوئے، ون وے ہے یہ!",
+     "hindi": "ओए, वन वे है ये!"
+    }
+   ]
+  },
+  {
+   "topic": "BusStopping",
+   "lines": [
+    {
+     "id": "BusStopping_1a",
+     "who": "Uncle",
+     "text": "Chalo chalo, Saddar, Tower!",
+     "urdu": "چلو چلو، صدر، ٹاور!",
+     "hindi": "चलो चलो, सदर, टावर!"
+    }
+   ]
+  },
+  {
+   "topic": "LaneRickshaw",
+   "lines": [
+    {
+     "id": "LaneRickshaw_1a",
+     "who": "Uncle",
+     "text": "Rickshaw side pe laga!",
+     "urdu": "رکشہ سائیڈ پہ لگا!",
+     "hindi": "रिक्शा साइड पे लगा!"
+    }
+   ]
+  },
+  {
+   "topic": "LaneRickshaw",
+   "lines": [
+    {
+     "id": "LaneRickshaw_2a",
+     "who": "Hero",
+     "text": "Indicator toh day detay!",
+     "urdu": "انڈیکیٹر تو دے دیتے!",
+     "hindi": "इंडिकेटर तो दे देते!"
+    }
+   ]
+  }
+ ]
+}

@@ -26,13 +26,13 @@ namespace NeonDash
         [SerializeField] Sprite buyable, tooDear, chosen;
         [Header("Settings")]
         [SerializeField] Slider music;
-        [SerializeField] Slider effects;
+        [SerializeField] Slider effects, voices;
         [SerializeField] Image[] levels;
 
         void OnEnable()
         {
             flow.StateChanged += OnState; Save.Changed += Refresh;
-            music.SetValueWithoutNotify(Save.Data.music); effects.SetValueWithoutNotify(Save.Data.sound);
+            music.SetValueWithoutNotify(Save.Data.music); effects.SetValueWithoutNotify(Save.Data.sound); voices.SetValueWithoutNotify(Save.Data.voice);
             OnState(flow.State);
         }
         void OnDisable() { flow.StateChanged -= OnState; Save.Changed -= Refresh; }
@@ -121,6 +121,7 @@ namespace NeonDash
 
         public void SetMusic(float v) => Save.Data.music = v;
         public void SetSound(float v) => Save.Data.sound = v;
+        public void SetVoice(float v) => Save.Data.voice = v;
         public void SetLevel(int level) { sound.Click(); Save.Data.graphics = level; Save.Write(); }
     }
 }

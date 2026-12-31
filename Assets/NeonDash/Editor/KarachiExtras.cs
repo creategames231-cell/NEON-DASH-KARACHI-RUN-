@@ -140,7 +140,7 @@ namespace NeonDash.EditorTools
             }
             Wire(a, parts);
             Wire(a, ("menuMusic", C("music_menu", true)), ("runMusic", C("music_run", true)), ("street", C("street_loop")), ("engine", C("rickshaw_loop")), ("jet", C("jet_loop")), ("coin", C("coin")), ("jump", C("jump")), ("slide", C("slide")), ("land", C("land")),
-                ("stepA", C("step1")), ("stepB", C("step2")), ("crash", C("crash")), ("power", C("power")), ("powerEnd", C("power_end")), ("shieldBreak", C("shield_break")), ("boost", C("boost")), ("horn", C("horn")), ("rain", C("rain_loop")), ("whistle", C("whistle")), ("thunder", C("thunder")), ("click", C("click")), ("buy", C("buy")));
+                ("stepA", C("step1")), ("stepB", C("step2")), ("crash", C("crash")), ("power", C("power")), ("powerEnd", C("power_end")), ("shieldBreak", C("shield_break")), ("boost", C("boost")), ("horn", C("horn")), ("rain", C("rain_loop")), ("whistle", C("whistle")), ("thunder", C("thunder")), ("splash", C("splash")), ("busHorn", C("bus_horn")), ("airBrake", C("air_brake")), ("cartBell", C("cart_bell")), ("siren", C("siren_loop")), ("tea", C("tea_loop")), ("click", C("click")), ("buy", C("buy")));
         }
 
         // ------------------------------------------------------------ screens
@@ -209,7 +209,7 @@ namespace NeonDash.EditorTools
             }
             On(Press("Pause", play, tr, new Vector2(-26, -26), new Vector2(110, 112), "btn_green", "", 40, "pause"), hud.Pause);
             var toast = Label("Toast", play, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(900, 120), "", 92, gold, TextAnchor.MiddleCenter, true); toast.rectTransform.pivot = mid; toast.gameObject.SetActive(false);
-            var hint = Pic("Hint", play, low, new Vector2(0, 60), new Vector2(880, 96), "plate", dark); Label("Keys", hint.transform, mid, Vector2.zero, new Vector2(860, 60), "Swipe  or  A / D  lanes    SPACE  jump    S  slide", 34, Color.white);
+            var hint = Pic("Hint", play, low, new Vector2(0, 122), new Vector2(880, 96), "plate", dark); Label("Keys", hint.transform, mid, Vector2.zero, new Vector2(860, 60), "Swipe  or  A / D  lanes    SPACE  jump    S  slide", 34, Color.white);
 
             var fly = Press("Fly", play, new Vector2(1f, 0f), new Vector2(-30, 70), new Vector2(176, 176), "btn_gold", "", 40, "jetpack"); On(fly, hud.Fly); fly.transform.Find("Icon").GetComponent<Image>().color = Color.white; ((RectTransform)fly.transform.Find("Icon")).sizeDelta = Vector2.one * 128f;
             var flyCount = Label("Count", fly.transform, new Vector2(1f, 0f), new Vector2(-14, 12), new Vector2(80, 50), "x1", 46, Color.white, TextAnchor.MiddleRight, true); var flyKey = Label("Key", fly.transform, tl, new Vector2(16, -8), new Vector2(50, 46), "F", 38, ink, TextAnchor.MiddleLeft); fly.gameObject.SetActive(false);
@@ -298,7 +298,7 @@ namespace NeonDash.EditorTools
             Label("Note", pageC, top, new Vector2(0, -556), new Vector2(880, 60), "Worn over any outfit. Take it off on hot days!", 32, ink);
 
             // ---- settings
-            var settings = Sheet("Settings", "SETUP", new Vector2(860, 760)); var desk = settings.GetChild(0); var lv = new List<Image>();
+            var settings = Sheet("Settings", "SETUP", new Vector2(860, 900)); var desk = settings.GetChild(0); var lv = new List<Image>();
             Slider Volume(string n, string icon, float y)
             {
                 Label("Name", desk, tl, new Vector2(150, y), new Vector2(300, 50), n, 42, ink, TextAnchor.MiddleLeft); Pic("Icon", desk, tl, new Vector2(56, y - 14), Vector2.one * 70f, "icon_" + icon, green);
@@ -306,14 +306,14 @@ namespace NeonDash.EditorTools
                 var back = Pic("Back", r, mid, Vector2.zero, new Vector2(640, 24), "plate", Hex(0xD5CBB2), false, 3f); var area = Rect("Fill Area", r, mid, Vector2.zero, new Vector2(640, 24)); var fill = Pic("Fill", area, mid, Vector2.zero, Vector2.zero, "plate", Hex(0x159552), false, 3f);
                 var slide = Rect("Handle Area", r, mid, Vector2.zero, new Vector2(600, 56)); var knob = Pic("Handle", slide, mid, Vector2.zero, new Vector2(60, 0), "icon_coin", null, true); s.fillRect = fill.rectTransform; s.handleRect = knob.rectTransform; s.targetGraphic = knob; s.value = 0.7f; return s;
             }
-            var music = Volume("Music", "music", -180); UnityEventTools.AddPersistentListener(music.onValueChanged, menu.SetMusic); var effects = Volume("Sound", "sound", -320); UnityEventTools.AddPersistentListener(effects.onValueChanged, menu.SetSound);
-            Label("Graphics", desk, tl, new Vector2(150, -462), new Vector2(300, 50), "Graphics", 42, ink, TextAnchor.MiddleLeft); Pic("Icon", desk, tl, new Vector2(56, -460), Vector2.one * 64f, "icon_gear", green);
-            for (int i = 0; i < 3; i++) { var b = Press("Level " + i, desk, tl, new Vector2(52 + i * 256, -540), new Vector2(244, 96), "btn_grey", new[] { "LOW", "MEDIUM", "HIGH" }[i], 40); UnityEventTools.AddIntPersistentListener(b.onClick, menu.SetLevel, i); lv.Add(b.GetComponent<Image>()); }
-            Label("Credits", desk, low, new Vector2(0, 34), new Vector2(780, 60), "Animations: Quaternius   Textures: Poly Haven   Body: MakeHuman   Weather: Open-Meteo.com", 20, brown);
+            var music = Volume("Music", "music", -180); UnityEventTools.AddPersistentListener(music.onValueChanged, menu.SetMusic); var effects = Volume("Sound", "sound", -320); UnityEventTools.AddPersistentListener(effects.onValueChanged, menu.SetSound); var speech = Volume("Voices", "sound", -460); UnityEventTools.AddPersistentListener(speech.onValueChanged, menu.SetVoice);
+            Label("Graphics", desk, tl, new Vector2(150, -602), new Vector2(300, 50), "Graphics", 42, ink, TextAnchor.MiddleLeft); Pic("Icon", desk, tl, new Vector2(56, -600), Vector2.one * 64f, "icon_gear", green);
+            for (int i = 0; i < 3; i++) { var b = Press("Level " + i, desk, tl, new Vector2(52 + i * 256, -680), new Vector2(244, 96), "btn_grey", new[] { "LOW", "MEDIUM", "HIGH" }[i], 40); UnityEventTools.AddIntPersistentListener(b.onClick, menu.SetLevel, i); lv.Add(b.GetComponent<Image>()); }
+            Label("Credits", desk, low, new Vector2(0, 34), new Vector2(780, 60), "Animations: Quaternius   Textures: Poly Haven   Body: MakeHuman   Weather: Open-Meteo.com   Voices: Chatterbox, Piper, Kokoro", 20, brown);
 
             Wire(menu, ("flow", flow), ("sound", sound), ("catalog", catalog), ("hero", hero), ("menu", menuRoot.gameObject), ("home", home.gameObject), ("shop", shop.gameObject), ("settings", settings.gameObject), ("wallet", wallet), ("best", bestM), ("powersPage", pageP.gameObject), ("outfitsPage", pageO.gameObject),
                 ("coatsPage", pageC.gameObject), ("coatsTab", tabC.GetComponent<Image>()),
-                ("jetPrice", jetBuy.transform.Find("Text").GetComponent<Text>()), ("jetCount", jetCount), ("jetButton", jetBuy.GetComponent<Image>()), ("powersTab", tabP.GetComponent<Image>()), ("outfitsTab", tabO.GetComponent<Image>()), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")), ("music", music), ("effects", effects));
+                ("jetPrice", jetBuy.transform.Find("Text").GetComponent<Text>()), ("jetCount", jetCount), ("jetButton", jetBuy.GetComponent<Image>()), ("powersTab", tabP.GetComponent<Image>()), ("outfitsTab", tabO.GetComponent<Image>()), ("buyable", Sprite("btn_gold")), ("tooDear", Sprite("btn_grey")), ("chosen", Sprite("btn_green")), ("music", music), ("effects", effects), ("voices", speech));
             WireAll(menu, "powerPrices", prices); WireAll(menu, "powerInfo", infos); WireAll(menu, "outfitPrices", wearText); WireAll(menu, "powerPips", pips); WireAll(menu, "powerButtons", buys); WireAll(menu, "outfitButtons", wears); WireAll(menu, "coatPrices", coatText); WireAll(menu, "coatButtons", coatFace); WireAll(menu, "levels", lv);
             pocket.transform.SetAsLastSibling(); shop.gameObject.SetActive(false); settings.gameObject.SetActive(false); pageO.gameObject.SetActive(false); pageC.gameObject.SetActive(false);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

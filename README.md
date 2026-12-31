@@ -24,6 +24,11 @@ Enter or Space also starts a run from the menu.
 - **Weather:** clear, hot, rain (wet road, thunder) or cold (haze, breath). Chosen before each run and shown in the menu and after a run, so the player can dress for it. When the game is online it knows Karachi's real weather (Open-Meteo, only the city's fixed position is sent) and often uses it, marked LIVE. Offline it uses its own mix. The first two runs are always dry. `WeatherRules`, `LiveWeather`, `WeatherDirector`, `WeatherView`.
 - **Coats:** raincoat (600) and winter jacket (900), worn over any outfit. Rain without the raincoat: slower lane changes that slide too far. Cold without the jacket: lower jumps, slower. A coat on a hot day: slower. The right coat takes all of that away and gives 25% more coins. Every obstacle stays passable without one (tested).
 - **Police naka:** from about 400 m, then every 450 to 700 m. Two lanes are shut, one is open. A whistle and a sign with the open lane come at least 60 m before it. Running into it ends the run at once ("CAUGHT!"), unless a shield, Speed Chai or the jetpack protects him.
+  It is seen from far away: a board over the road, flashing lights, warning signs, a siren, whistles and officers who wave. A lane is shut by a barrier, a barrier with an officer, or a police mobile; the two may stand a few metres apart, and from about 2,200 m two nakas with different open lanes can follow each other. `NakaView`.
+- **Street events:** from 240 m, every 150 to 260 m: somebody crosses, a fruit cart is pushed across, a motorbike comes fast, a bus stops, a rickshaw changes lane. Each has a sign over it, a mark on its lane, a sound and often a shout; the other two lanes stay free. `ObstaclePlanner.EventRow`, `EventMarks`.
+- **Dialogue:** 98 short lines by the hero, the police, vendors and passers-by, chosen by what is happening, one at a time, without quick repeats, with subtitles. Volume: Setup > Voices. `TalkDirector`, `TalkPlanner`; the text is in `Blender/audio/talk.py`.
+- **Hero's mood:** he talks, blinks, smiles, worries, looks back at the officer, cheers, wipes sweat, shivers, and twirls when he puts on the right coat. `HeroMood`, `HeroFace`.
+- **Street life:** chai sellers pour tea, guests drink, fruit sellers call, drivers chat at rickshaw stands. They move only when near. `Lively`.
 - **Busy hours:** by Karachi's clock (Monday to Saturday, 8 to 10 and 17 to 20) more of the traffic moves. This is the clock, not live traffic data.
 - **Settings:** music, sound, and low / medium / high graphics. Phones start on medium.
 
@@ -41,6 +46,7 @@ Enter or Space also starts a run from the menu.
 | `Assets/NeonDash/Scripts/Weather` | Weather rules, live weather, light, rain and fog |
 | `Assets/NeonDash/Scripts/Meta` | Saved progress, shop, outfits |
 | `Assets/NeonDash/Scripts/Audio` | Music, ambience and effects |
+| `Assets/NeonDash/Scripts/Dialogue` | What is said, when and by whom |
 | `Assets/NeonDash/Scripts/UI` | Menu, shop, settings, HUD, pause and game over |
 | `Assets/NeonDash/Data` | Tuning: `RunnerConfig` (speed, jump, slide), `Obstacles_Karachi` (gaps, difficulty), `Track_Karachi`, `ShopCatalog` (prices, durations) |
 | `Assets/NeonDash/Art/Karachi`, `Art/Characters` | Street kit, vehicles, hero, animation library |
@@ -72,6 +78,13 @@ Enter or Space also starts a run from the menu.
 
 Tests: Window > General > Test Runner > EditMode.
 
+Naka gate, police mobile, sign, kettle and glass: `blender --background --factory-startup --python Blender/naka_more.py -- <project>`.
+Then `Neon Dash > Build Karachi`, or only a part: `KarachiBuilder.BuildTraffic`, `BuildStreet`, `RebuildHero`, `BuildSceneOnly` (`bash AgentScripts/scene.sh <method>`).
+
+### Voices
+
+`python Blender/audio/talk.py` writes the lines, `python Blender/audio/voices.py <work folder> refs|speak|check|finish` speaks them. The clips are computer voices, not recordings: Chatterbox Multilingual (Resemble AI, MIT), led by made-up speakers from Piper (Urdu, MIT) and Kokoro (Apache 2.0). No real person's voice is copied. To use your own recording, save it as `Assets/NeonDash/Audio/Voice/<line id>.wav` (or .ogg, .mp3) and run `Neon Dash > Refresh Dialogue`; the script never overwrites it.
+
 ## Builds
 
 - **Neon Dash > Build Windows Player** writes the game to `Builds/Windows/NeonDash.exe`. **Build Windows Player (Measuring)** writes a development build to `Builds/WindowsDev`; there `NeonDash.exe -perf out.txt` measures frame times for 20 seconds and quits.
@@ -86,5 +99,6 @@ Tests: Window > General > Test Runner > EditMode.
 - Live weather: Open-Meteo.com (CC BY 4.0). The free service is for non-commercial use: before the game earns money, take their paid plan or another service.
 - Menu font: Lilita One (SIL Open Font License, text next to the font)
 - Music and sound effects: made for this game by `Blender/audio/synth.mjs`
+- Voices: made with Chatterbox Multilingual (Resemble AI, MIT), Piper (MIT) and Kokoro (Apache 2.0)
 
 All shop names are invented or generic.

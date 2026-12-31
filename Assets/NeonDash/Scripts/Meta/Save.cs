@@ -15,7 +15,7 @@ namespace NeonDash
         [Tooltip("Set once older progress has been given its jetpacks.")] public bool jetsGiven;
         [Tooltip("One bit per coat, in the order of Coat. The first means none.")] public int coats = 1;
         [Tooltip("Worn over the outfit: a Coat.")] public int coat;
-        public float music = 0.7f, sound = 0.9f;
+        public float music = 0.7f, sound = 0.9f, voice = 1f;
         [Tooltip("-1 until the player chooses.")] public int graphics = -1;
 
         public bool Owns(int item) => (owned & (1 << item)) != 0;

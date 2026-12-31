@@ -103,17 +103,34 @@ namespace NeonDash.Tests
 
         [Test] public void NakasComeRegularlyWithOneOpenLane([Values(1, 2, 3, 4, 5, 6)] int seed, [Values] bool rush)
         {
-            var set = Real; var cfg = ScriptableObject.CreateInstance<RunnerConfig>(); var p = new ObstaclePlanner(set, seed, rush); var row = new List<ObstacleSpawn>(); float last = 0f, end = set.quietStart; int count = 0; var opened = new HashSet<int>();
+            var set = Real; var cfg = ScriptableObject.CreateInstance<RunnerConfig>(); var p = new ObstaclePlanner(set, seed, rush); var row = new List<ObstacleSpawn>(); float last = 0f, end = set.quietStart; int count = 0, before = 0, pairs = 0; bool twice = false; var opened = new HashSet<int>();
             while (p.Cursor < 20000f)
             {
                 float speed = cfg.SpeedAt(p.Cursor); end = p.Cursor; p.NextRow(speed, row); int shut = 0, n = 0; foreach (var s in row) if (set.types[s.type].arrests) { n++; shut |= 1 << (s.lane + 1); }
                 if (n == 0) continue;
                 Assert.AreEqual(2, n); Assert.AreEqual(2, row.Count, "nothing else beside it"); Assert.IsTrue(shut == 3 || shut == 5 || shut == 6); opened.Add(7 - shut);
-                Assert.AreNotEqual(row[0].type, row[1].type, "one officer, not twins"); float start = row[0].at - set.types[row[0].type].halfLength; Assert.GreaterOrEqual((start - end) / speed, 1.99f, "time to change over");
-                if (count == 0) Assert.Less(start, 520f); else { Assert.Greater(start - last, set.nakaGap.x); Assert.Less(start - last, set.nakaGap.y + 260f); }
-                last = start; count++;
+                Assert.AreNotEqual(row[0].type, row[1].type, "one officer, not twins"); Assert.LessOrEqual(Mathf.Abs(row[0].at - row[1].at), 6.01f); float start = Mathf.Min(row[0].at - set.types[row[0].type].halfLength, row[1].at - set.types[row[1].type].halfLength); Assert.GreaterOrEqual((start - end) / speed, 1.99f, "time to change over");
+                if (count == 0) Assert.Less(start, 520f); else if (start - last < set.nakaGap.x) { Assert.Greater(last, set.doubleNaka - 200f, "two in a row only later on"); Assert.AreNotEqual(before, shut, "the second one opens another lane"); Assert.IsFalse(twice, "never three"); twice = true; pairs++; } else { twice = false; Assert.Less(start - last, set.nakaGap.y + 300f); }
+                last = start; before = shut; count++;
             }
-            Assert.Greater(count, 20); Assert.AreEqual(3, opened.Count);
+            Assert.Greater(count, 20); Assert.AreEqual(3, opened.Count); Assert.Greater(pairs, 0);
+        }
+
+        /// <summary>Street events: announced, alone in their lane, two lanes free, time to see them coming, and all kinds in turn.</summary>
+        [Test] public void StreetEventsAreFair([Values(1, 2, 3, 4, 5, 6)] int seed)
+        {
+            var set = Real; var cfg = ScriptableObject.CreateInstance<RunnerConfig>(); var p = new ObstaclePlanner(set, seed); var row = new List<ObstacleSpawn>(); var kinds = new HashSet<StreetEvent>(); int count = 0; StreetEvent last = StreetEvent.None; var recent = new List<StreetEvent>();
+            while (p.Cursor < 12000f)
+            {
+                float speed = cfg.SpeedAt(p.Cursor), end = p.Cursor; p.NextRow(speed, row); if (row.Count == 0 || set.types[row[0].type].happening == StreetEvent.None) { foreach (var s in row) Assert.AreEqual(StreetEvent.None, set.types[s.type].happening); continue; }
+                Assert.AreEqual(1, row.Count, "nothing beside it"); var o = row[0]; var t = set.types[o.type]; Assert.GreaterOrEqual(o.at - t.halfLength, set.firstEvent); Assert.GreaterOrEqual((o.at - t.halfLength - end) / speed, 1.55f, t.name); Assert.GreaterOrEqual(o.at, t.from);
+                Assert.AreEqual(o.lane, o.LaneAt(o.at), 0.01f, "it is met in the lane that is marked"); Assert.AreEqual(o.at, o.TrackAt(o.at), 0.01f);
+                // one and a quarter seconds before, whoever stands in a neighbouring lane that he does not come from is out of its way for good
+                if (t.happening == StreetEvent.LaneRickshaw) Assert.AreEqual(o.lane, o.LaneAt(o.at - speed * 1.2f), 0.01f, "it has finished turning");
+                if (t.motions == Motions.Walking) Assert.LessOrEqual((t.halfWidth + 0.24f) / cfg.laneWidth, 1f - (t.halfLength + 0.3f) / (speed * t.pace), t.name + " leaves the lanes beside it free");
+                kinds.Add(t.happening); Assert.AreNotEqual(last, t.happening); last = t.happening; count++;
+            }
+            Assert.AreEqual(5, kinds.Count); Assert.Greater(count, 25);
         }
     }
 }

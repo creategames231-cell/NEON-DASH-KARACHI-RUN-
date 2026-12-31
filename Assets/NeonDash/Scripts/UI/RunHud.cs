@@ -97,7 +97,7 @@ namespace NeonDash
         void Naka()
         {
             bool on = flow.State == GameState.Running && obstacles.NakaAhead(out int open, out float gap) && gap < Mathf.Max(nakaNotice.y, runner.Speed * nakaNotice.x);
-            if (on != naka.activeSelf) { naka.SetActive(on); if (on) sound.Whistle(); }
+            if (on != naka.activeSelf) { naka.SetActive(on); }
             if (!on) return;
             obstacles.NakaAhead(out open, out _); float beat = 1f + 0.08f * Mathf.Sin(Time.time * 11f);
             for (int i = 0; i < 3; i++)

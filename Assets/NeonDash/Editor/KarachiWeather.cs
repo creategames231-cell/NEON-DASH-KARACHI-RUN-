@@ -91,25 +91,6 @@ namespace NeonDash.EditorTools
         }
 
         // ------------------------------------------------------------ police naka
-        /// <summary>The chasing officer's model as a still figure: one hand up, STOP. Looks along -Z, towards the runner.</summary>
-        static GameObject StopOfficer()
-        {
-            var go = UnityEngine.Object.Instantiate(ImportHuman(Police + "ND_Police.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var p = new Poser { anim = go.GetComponent<Animator>() };
-            p.right = Vector3.ProjectOnPlane(p.B(HumanBodyBones.RightUpperLeg).position - p.B(HumanBodyBones.LeftUpperLeg).position, Vector3.up).normalized; p.fwd = Vector3.Cross(p.right, Vector3.up);
-            p.Leg(true, V(0.14f, -1f, 0.02f), V(0.04f, -1f, -0.04f), V(0.3f, -0.45f, 1f)); p.Leg(false, V(-0.14f, -1f, 0f), V(-0.04f, -1f, -0.04f), V(-0.3f, -0.45f, 1f));
-            p.Arm(true, V(0.42f, 0.25f, 0.70f), V(0.05f, 0.95f, 0.35f)); p.Arm(false, V(-0.30f, -1f, 0.02f), V(-0.08f, -0.95f, 0.28f));
-            p.Aim(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal, 0f, 1f, 0.05f);
-            float foot = Mathf.Min(p.B(HumanBodyBones.LeftToes).position.y, p.B(HumanBodyBones.RightToes).position.y); var turn = Matrix4x4.Translate(new Vector3(0f, 0f, -0.85f)) * Matrix4x4.Rotate(Quaternion.FromToRotation(p.fwd, Vector3.back)) * Matrix4x4.Translate(Vector3.down * (foot - 0.03f));
-            var mats = new List<Material>(); var parts = new List<CombineInstance>();
-            foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                var mesh = new Mesh(); r.BakeMesh(mesh, true);
-                for (int s = 0; s < mesh.subMeshCount; s++) { mats.Add(AssetDatabase.LoadAssetAtPath<Material>(Police + r.sharedMaterials[s].name + ".mat")); parts.Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = turn * r.transform.localToWorldMatrix }); }
-            }
-            var all = new Mesh { indexFormat = IndexFormat.UInt32 }; all.CombineMeshes(parts.ToArray(), false, true); all.RecalculateBounds(); MeshLodUtility.GenerateMeshLods(all); UnityEngine.Object.DestroyImmediate(go);      // full detail only close up
-            var still = new GameObject("Officer", typeof(MeshFilter), typeof(MeshRenderer)); still.GetComponent<MeshFilter>().sharedMesh = Store(all, "Naka_Officer"); var mr = still.GetComponent<MeshRenderer>(); mr.sharedMaterials = mats.ToArray(); mr.lightProbeUsage = LightProbeUsage.Off; return still;
-        }
-
         /// <summary>One shut lane of a naka, with or without the officer.</summary>
         static GameObject NakaLane(string name, Dictionary<string, MeshRenderer> kit, Dictionary<string, Material> mats, bool manned)
         {
@@ -117,7 +98,7 @@ namespace NeonDash.EditorTools
             var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = used; mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             if (manned)
             {
-                StopOfficer().transform.SetParent(go.transform, false);
+                Man(go, "Officer0", new Vector3(0f, 0f, -0.85f), 180f);
             }
             var p = Fresh(go, "Obstacle_" + name); UnityEngine.Object.DestroyImmediate(go); return p;
         }
@@ -142,11 +123,16 @@ namespace NeonDash.EditorTools
             Vector3 right = Vector3.ProjectOnPlane(hero.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.RightUpperLeg).position - hero.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.LeftUpperLeg).position, Vector3.up).normalized, fwd = Vector3.Cross(right, Vector3.up);
             breath.transform.SetPositionAndRotation(head.position + fwd * 0.17f + Vector3.up * 0.005f, Quaternion.LookRotation(fwd - Vector3.up * 0.45f)); breath.transform.localScale = Vector3.one; m = breath.main; m.scalingMode = ParticleSystemScalingMode.Shape;
 
-            var view = systems.AddComponent<WeatherView>(); Wire(view, ("director", director), ("flow", flow), ("motor", motor), ("sun", sun), ("rain", rain), ("splashes", ring), ("breath", breath));
+            var spray = Particles("Puddle Spray", motor.transform, Vector3.zero, 0.42f, 3.1f, 0.035f, 0.10f, 0f, new Color(0.86f, 0.91f, 0.96f, 0.7f), false, 90); m = spray.main; m.simulationSpace = ParticleSystemSimulationSpace.World; m.gravityModifier = 1.1f;
+            spray.transform.localRotation = Quaternion.Euler(-70f, 0f, 0f); s = spray.shape; s.enabled = true; s.shapeType = ParticleSystemShapeType.Cone; s.angle = 48f; s.radius = 0.16f; spray.GetComponent<ParticleSystemRenderer>().sharedMaterial = Drops();
+            var sweat = Particles("Sweat", head, Vector3.zero, 0.5f, 0.7f, 0.014f, 0.028f, 7f, new Color(0.92f, 0.96f, 1f, 0.75f), false, 12); sweat.transform.position = head.position + Vector3.up * 0.10f; sweat.transform.rotation = Quaternion.LookRotation(Vector3.up); m = sweat.main; m.gravityModifier = 0.7f; m.scalingMode = ParticleSystemScalingMode.Shape;
+            s = sweat.shape; s.enabled = true; s.shapeType = ParticleSystemShapeType.Cone; s.angle = 55f; s.radius = 0.11f; sweat.GetComponent<ParticleSystemRenderer>().sharedMaterial = Drops();
+
+            var view = systems.AddComponent<WeatherView>(); Wire(view, ("spray", spray), ("sweat", sweat)); Wire(view, ("director", director), ("flow", flow), ("motor", motor), ("sun", sun), ("rain", rain), ("splashes", ring), ("breath", breath));
             var looks = new[]
             {
                 new WeatherView.Look { haze = Haze, reach = new Vector2(45f, 205f), sunColor = Sun, sun = 1.55f, shadow = 0.75f, ambient = Color.white },
-                new WeatherView.Look { haze = Hex(0xE6CFA0), reach = new Vector2(30f, 170f), sunColor = Hex(0xFFDFA8), sun = 1.95f, shadow = 0.85f, ambient = new Color(1.08f, 1.03f, 0.92f) },
+                new WeatherView.Look { haze = Hex(0xE6CFA0), reach = new Vector2(30f, 170f), sunColor = Hex(0xFFDFA8), sun = 1.95f, shadow = 0.85f, ambient = new Color(1.08f, 1.03f, 0.92f), heat = 1f },
                 new WeatherView.Look { haze = Hex(0x8B969E), reach = new Vector2(24f, 150f), sunColor = Hex(0xC9D6E2), sun = 0.42f, shadow = 0.35f, ambient = new Color(0.80f, 0.88f, 0.98f), overcast = 0.92f, wet = 1f },
                 new WeatherView.Look { haze = Hex(0xCBD6DF), reach = new Vector2(12f, 118f), sunColor = Hex(0xE9EEF5), sun = 0.95f, shadow = 0.5f, ambient = new Color(0.90f, 0.98f, 1.10f), overcast = 0.75f },
             };
@@ -154,7 +140,7 @@ namespace NeonDash.EditorTools
             for (int i = 0; i < looks.Length; i++)
             {
                 var e = list.GetArrayElementAtIndex(i); var l = looks[i]; e.FindPropertyRelative("haze").colorValue = l.haze; e.FindPropertyRelative("reach").vector2Value = l.reach; e.FindPropertyRelative("sunColor").colorValue = l.sunColor; e.FindPropertyRelative("sun").floatValue = l.sun;
-                e.FindPropertyRelative("shadow").floatValue = l.shadow; e.FindPropertyRelative("ambient").colorValue = l.ambient; e.FindPropertyRelative("overcast").floatValue = l.overcast; e.FindPropertyRelative("wet").floatValue = l.wet;
+                e.FindPropertyRelative("shadow").floatValue = l.shadow; e.FindPropertyRelative("ambient").colorValue = l.ambient; e.FindPropertyRelative("overcast").floatValue = l.overcast; e.FindPropertyRelative("wet").floatValue = l.wet; e.FindPropertyRelative("heat").floatValue = l.heat;
             }
             so.ApplyModifiedPropertiesWithoutUndo(); return view;
         }

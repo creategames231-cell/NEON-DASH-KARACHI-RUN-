@@ -88,7 +88,7 @@ public static class Features
     {
         var g = F<GameFlow>(); var p = F<RunnerPowers>(); var o = F<ObstacleField>(); Fresh(0); o.Invulnerable = true; g.GoToMenu(); await Wait(1.5f); string r = $"muted in editor {UnityEditor.EditorUtility.audioMasterMute}, listeners {Object.FindObjectsByType<AudioListener>().Length}; " + await Level("menu", 3f);
         await Go(); r += await Level("run", 5f); p.Take(PowerUp.Jetpack); r += await Level("jetpack", 3f); g.TogglePause(); await Wait(1f); r += await Level("paused", 1.5f); g.TogglePause();
-        Save.Data.music = 0f; await Wait(1f); r += await Level("music off", 3f); Save.Data.sound = 0f; await Wait(1f); r += await Level("all off", 1.5f); PlayerPrefs.DeleteKey(Slot); return r;
+        Save.Data.music = 0f; await Wait(1f); r += await Level("music off", 3f); Save.Data.sound = 0f; Save.Data.voice = 0f; await Wait(1f); r += await Level("all off", 1.5f); PlayerPrefs.DeleteKey(Slot); return r;
     }
     // The camera swing from the menu into the run, frame by frame.
     public static async Task<string> Swing()

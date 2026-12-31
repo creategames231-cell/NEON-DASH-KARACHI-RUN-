@@ -33,6 +33,10 @@ namespace NeonDash
         /// <summary>On the officer's shoulder.</summary>
         public bool Carried { get => carried; set { carried = value; hung = -1f; } }
 
+        /// <summary>Once round himself, for joy. Only in the menu.</summary>
+        public void Twirl() => twirl = 1.1f;
+        float twirl;
+
         bool carried; float hung = -1f, yaw = -90f, idle; Vector3 hipsFrom; Quaternion turnFrom;
         Animator animator;
         SkinnedMeshRenderer[] skins; short detail = -1;
@@ -95,12 +99,12 @@ namespace NeonDash
             bool paints = false; var at = transform.localPosition;
             if (menu || ready)
             {
-                idle += dt; paints = menu && !Watched && idle % 11f < 7f; bool runs = ready && flow.ReadyFor > notice;
+                idle += dt; twirl = menu ? twirl - dt : 0f; paints = menu && !Watched && twirl <= 0f && idle % 11f < 7f; bool runs = ready && flow.ReadyFor > notice;
                 yaw = Mathf.MoveTowards(yaw, runs ? 0f : paints ? atBus : atCamera, (runs ? 520f : 260f) * dt);
                 Play(runs ? Run : paints ? Paint : Stand, runs ? 0.18f : 0.3f); if (runs) playing = Run;
                 float way = ready ? Mathf.InverseLerp(notice + 0.1f, flow.ReadyTime, flow.ReadyFor) : 0f, left = 1f - way * way;
                 at.x = home.x * left; at.z = home.z * left; animator.SetFloat(Rate, 1.15f); animator.SetFloat(Pace, 0f); if (kameez != null) kameez.Wind = way * 0.5f;
-                transform.localRotation = Quaternion.Euler(0f, yaw, 0f); lean = 0f;
+                transform.localRotation = Quaternion.Euler(0f, yaw + (twirl > 0f ? 360f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.15f, twirl)) : 0f), 0f); lean = 0f;
             }
             else { at.x = at.z = 0f; if (!carried) yaw = 0f; }
             if (!carried) transform.localPosition = at;

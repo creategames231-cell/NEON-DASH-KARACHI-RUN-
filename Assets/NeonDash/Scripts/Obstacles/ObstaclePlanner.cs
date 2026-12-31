@@ -13,13 +13,17 @@ namespace NeonDash
         public float at;
         /// <summary>Signed metres driven per metre the runner covers: positive comes towards the runner.</summary>
         public float drift;
-        /// <summary>Remaining distance at which a lane crossing starts and is finished.</summary>
+        /// <summary>Remaining distance at which a lane crossing starts and is finished. Stopping: crossEnd is where the bus stands still. Walking: crossEnd is the metres the runner covers while the walker crosses one lane.</summary>
         public float crossStart, crossEnd;
 
+        /// <summary>The pavement, counted in lanes from the middle.</summary>
+        public const float Kerb = 2.55f;
+
         /// <summary>Position on the track. Tied to the runner's own progress, so the meeting point is exact at any speed.</summary>
-        public float TrackAt(float distance) => at + (at - distance) * drift;
+        public float TrackAt(float distance) => at + (motion == Motions.Stopping ? Mathf.Max(0f, at - distance - crossEnd) : at - distance) * drift;
         public float LaneAt(float distance)
         {
+            if (motion == Motions.Walking) return Mathf.Clamp(lane + fromLane * (at - distance) / crossEnd, -Kerb, Kerb);       // fromLane: the side he comes from, -1 or 1
             if (motion != Motions.Crossing) return lane;
             float t = Mathf.InverseLerp(crossStart, crossEnd, at - distance);
             return Mathf.Lerp(fromLane, lane, t * t * (3f - 2f * t));
@@ -34,8 +38,9 @@ namespace NeonDash
         readonly float[] driveUntil = new float[3];     // a vehicle is still coming down this lane up to here
         readonly float[] usedUntil = new float[3];      // last thing standing or driving in this lane
         readonly List<int> naka = new List<int>();       // the types a police naka is made of
+        readonly List<int> events = new List<int>(), bag = new List<int>();     // the announced ones, and those that have not come yet in this round
         readonly float moving, bias;
-        float cursor, nextNaka;
+        float cursor, nextNaka, nextEvent; int lastOpen = -1, lastEvent = -1; bool second;
         ObstaclePattern pattern;
         int step;
         bool mirrored;
@@ -44,7 +49,8 @@ namespace NeonDash
         public ObstaclePlanner(ObstacleSet set, int seed, bool rush = false)
         {
             this.set = set; random = new System.Random(seed); cursor = set.quietStart; nextNaka = set.firstNaka; moving = rush ? 0.85f : set.movingShare; bias = rush ? 1.7f : 1f;
-            for (int i = 0; i < set.types.Length; i++) if (set.types[i].arrests) naka.Add(i);
+            for (int i = 0; i < set.types.Length; i++) { if (set.types[i].arrests) naka.Add(i); if (set.types[i].happening != StreetEvent.None) events.Add(i); }
+            nextEvent = set.firstEvent;
         }
 
         public float Cursor => cursor;
@@ -59,6 +65,7 @@ namespace NeonDash
         {
             row.Clear();
             if (pattern == null && naka.Count > 0 && cursor >= nextNaka) { NakaRow(speed, row); return; }
+            if (pattern == null && events.Count > 0 && cursor >= nextEvent) { EventRow(speed, row); return; }
             if (pattern == null && Next() < set.patternShare) StartPattern();
             if (pattern != null) { PatternRow(speed, row); return; }
             float hard = set.Difficulty(cursor);
@@ -87,7 +94,7 @@ namespace NeonDash
         /// <summary>Two lanes are shut and one is open, with free road before it, so there is always time to change over.</summary>
         void NakaRow(float speed, List<ObstacleSpawn> row)
         {
-            int open = random.Next(3), first = random.Next(naka.Count); float at = cursor + Mathf.Max(set.minimumGap, speed * set.nakaRoom), half = 0f;
+            int open = random.Next(3), first = random.Next(naka.Count); if (second && open == lastOpen) open = (open + 1 + random.Next(2)) % 3; lastOpen = open; float at = cursor + Mathf.Max(set.minimumGap, speed * set.nakaRoom), half = 0f;
             for (int lane = 0; lane < 3; lane++) if (lane != open) at = Mathf.Max(at, driveUntil[lane] + 0.1f);
             for (int lane = 0, n = 0; lane < 3; lane++)
             {
@@ -96,8 +103,32 @@ namespace NeonDash
                 row.Add(new ObstacleSpawn { type = type, motion = Motions.Parked, lane = lane - 1, fromLane = lane - 1, at = at });
             }
             Finish(at, half, row);
+            // Now and then one lane is shut a little further on than the other.
+            if (Next() < 0.4f) { var late = row[1]; late.at += 6f; row[1] = late; cursor += 6f; }
             for (int lane = 0; lane < 3; lane++) usedUntil[lane] = Mathf.Max(usedUntil[lane], cursor);
-            nextNaka = cursor + Mathf.Lerp(set.nakaGap.x, set.nakaGap.y, Next());
+            second = !second && cursor > set.doubleNaka && Next() < set.doubleShare;
+            nextNaka = second ? cursor : cursor + Mathf.Lerp(set.nakaGap.x, set.nakaGap.y, Next()); nextEvent = Mathf.Max(nextEvent, cursor + 60f);
+        }
+
+        /// <summary>One announced thing in one lane, and nothing else beside it: the other two lanes stay free.</summary>
+        void EventRow(float speed, List<ObstacleSpawn> row)
+        {
+            nextEvent = cursor + Mathf.Lerp(set.eventGap.x, set.eventGap.y, Next());
+            if (bag.Count == 0) bag.AddRange(events);
+            int n = -1; for (int k = 0, first = random.Next(bag.Count); k < bag.Count && n < 0; k++) { int b = (first + k) % bag.Count; if (cursor >= set.types[bag[b]].from && (bag[b] != lastEvent || events.Count == 1)) n = b; }
+            if (n < 0) return;                    // none of them so early in the run: the caller asks for another row
+            int type = lastEvent = bag[n]; bag.RemoveAt(n); var t = set.types[type]; float at = cursor + Mathf.Max(set.minimumGap, speed * set.eventRoom), pace = t.pace > 0f ? t.pace : set.drive, reach = set.visibleRange * pace + 8f;
+            int lane = random.Next(3); var s = new ObstacleSpawn { type = type, motion = t.motions };
+            void Free(int l) => at = Mathf.Max(at, driveUntil[l] + 0.1f);
+            switch (t.motions)
+            {
+                case Motions.Walking: for (int l = 0; l < 3; l++) Free(l); s.fromLane = Next() < 0.5f ? -1 : 1; s.crossEnd = speed * t.pace; break;
+                case Motions.Stopping: lane = Next() < 0.5f ? 0 : 2; Free(lane); at = Mathf.Max(at, usedUntil[lane] + reach + 0.1f); s.fromLane = lane - 1; s.drift = -pace; s.crossEnd = speed * 1.7f; break;
+                case Motions.Crossing: int from = lane == 1 ? (Next() < 0.5f ? 0 : 2) : 1; Free(lane); Free(from); s.fromLane = from - 1; s.drift = pace; s.crossStart = speed * 2.6f; s.crossEnd = speed * 1.25f; driveUntil[from] = usedUntil[from] = at + 2f * t.halfLength + reach; break;
+                default: Free(lane); s.fromLane = lane - 1; s.drift = pace; break;
+            }
+            s.lane = lane - 1; s.at = at; row.Add(s); Finish(at, t.halfLength, row); if (s.drift > 0f) driveUntil[lane] = cursor + reach;
+            for (int l = 0; l < 3; l++) usedUntil[l] = Mathf.Max(usedUntil[l], Mathf.Max(cursor, driveUntil[l]));
         }
 
         void StartPattern()
@@ -174,7 +205,7 @@ namespace NeonDash
 
         static bool Fits(ObstacleType t, float at, char want)
         {
-            if (at < t.from || t.weight <= 0f) return false;
+            if (at < t.from || t.weight <= 0f || t.happening != StreetEvent.None) return false;
             switch (want)
             {
                 case Passable: return t.pass != PassBy.Dodge;
