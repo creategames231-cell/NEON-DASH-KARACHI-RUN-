@@ -51,9 +51,14 @@ Enter or Space also starts a run from the menu.
 ## Rebuilding the art
 
 1. Signs: `node Blender/signs/build_atlas.mjs`
+   Shop interiors, shutters and counter fronts: `blender --background --factory-startup --python Blender/shop_interiors.py -- <project> <folder for the cells> 1024` (about 10 minutes; run it with Unity closed on a small computer). Which sign sells what: `SELLS` in `karachi_kit.py`.
 2. Street and vehicles: `blender --background --factory-startup --python Blender/karachi_kit.py -- <project>`
+   Road, paving, wall and stone textures with their relief maps: `python Blender/street_textures.py <folder with Poly Haven 1k jpg files> <project>` (asphalt_02, large_square_pattern_01, plastered_wall_03, sandstone_blocks_05: diff, nor_gl, rough). `Street.shader` adds bumps, gloss, stains and dirt; low graphics leaves the relief out.
 3. Hero and pedestrian (needs the MPFB add-on, so no `--factory-startup`): `blender --background --python Blender/karachi_boy.py -- <project>`
    Face, skin, eyes, brows and strand hair come from `Blender/hero_realism.py`; clothes and shoes from `karachi_boy.py`. For a quick test, `SKIN=1024` paints smaller textures.
+   Then, always after it: `blender --background --factory-startup Blender/ND_Hero.blend --python Blender/hero_cloth.py -- <project>` lays out the clothes again, paints their folds, and repaints the policeman's skin (`Police_Face*.png`).
+   Passers-by, drivers and shopkeepers: the same command with `Blender/pedestrians.py`. Four men (`ND_Npc1..4.fbx`) share one picture, `People.jpg`; add the start of a file name at the end for preview pictures. `ND_Npc.fbx` from `karachi_boy.py` is no longer used.
+   Women on the pavements (needs MPFB, so no `--factory-startup`): `blender --background --python Blender/women.py -- <project>` writes `ND_Woman1..4.fbx` and `Women.jpg`. Run it after `karachi_boy.py`; it reads `ND_Hero.blend` and borrows helpers from `pedestrians.py`.
    His skin, hair and eye shaders are in `Assets/NeonDash/Art/Characters/Hero/Shaders`.
    Run, jump and slide: put Mixamo's "Running", running "Jump" and "Running Slide" (X Bot, FBX for Unity, with skin, 60 fps) in `Assets/NeonDash/Art/Characters/Animations/Mixamo` as `Running.fbx`, `Running_Jump.fbx` and `Running_Slide.fbx`. Without them the builder keeps the clips made earlier.
    Police officer: `blender --background --python Blender/karachi_police.py -- <project>/Assets/NeonDash/Art/Characters/Police` (MPFB too).
@@ -62,14 +67,14 @@ Enter or Space also starts a run from the menu.
 4. Coins and power-ups: `blender --background --factory-startup --python Blender/pickups_kit.py -- <project>`
 5. Menu art and icon: `node Blender/ui/build_ui.mjs <ffmpeg>`
 6. Music and sounds: `node Blender/audio/synth.mjs <ffmpeg>`
-7. In Unity: **Neon Dash > Build Karachi**. It regenerates materials, prefabs, the obstacle type list and the scene,
+7. In Unity: **Neon Dash > Build Karachi** (or **Build Karachi Street and Traffic Only** after changes to shops and buildings). It regenerates materials, prefabs, the obstacle type list and the scene,
    so change those in `KarachiBuilder.cs`, not by hand. Values in `RunnerConfig` and the gap and difficulty values are kept.
 
 Tests: Window > General > Test Runner > EditMode.
 
 ## Builds
 
-- **Neon Dash > Build Windows Player** writes a development build to `Builds/Windows`. `NeonDash.exe -perf out.txt` measures frame times for 20 seconds and quits.
+- **Neon Dash > Build Windows Player** writes the game to `Builds/Windows/NeonDash.exe`. **Build Windows Player (Measuring)** writes a development build to `Builds/WindowsDev`; there `NeonDash.exe -perf out.txt` measures frame times for 20 seconds and quits.
 - **Neon Dash > Build Android APK** writes `Builds/Android/NeonDash.apk`. It needs the Android module (Unity Hub > Installs > Add modules). Not built or tried on a phone yet.
 
 ## Credits

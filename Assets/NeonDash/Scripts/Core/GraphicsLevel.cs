@@ -25,6 +25,7 @@ namespace NeonDash
             var camera = view.GetUniversalAdditionalCameraData();
             camera.renderPostProcessing = level > 0;
             camera.antialiasing = level == 2 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
+            if (level == 0) Shader.EnableKeyword("ND_FLAT"); else Shader.DisableKeyword("ND_FLAT");      // street without bumps
 #if !UNITY_EDITOR   // in the Editor this would change the project's own asset
             if (UniversalRenderPipeline.asset != null) UniversalRenderPipeline.asset.renderScale = level == 0 ? 0.65f : level == 1 ? 0.85f : 1f;
 #endif

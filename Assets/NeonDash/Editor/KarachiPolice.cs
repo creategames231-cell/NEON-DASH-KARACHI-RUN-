@@ -30,6 +30,13 @@ namespace NeonDash.EditorTools
             m.SetTexture("_BaseMap", T(name, false, bump ? 2048 : name == "Police_Gear" ? 128 : 1024)); m.SetColor("_BaseColor", Color.white); m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Cull", two ? 0f : 2f);
             m.SetFloat("_SmoothnessTextureChannel", 1f); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");          // the gloss of cloth, leather and metal is painted in the alpha
             if (bump) { m.SetTexture("_BumpMap", T(name + "_Normal", true, 2048)); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
+            if (name == "Police_Skin")      // the same soft-lit skin as the hero's: Blender/hero_cloth.py paints the three pictures
+            {
+                m.shader = Shader.Find("NeonDash/HeroSkin"); m.renderQueue = -1; m.shaderKeywords = Array.Empty<string>();
+                m.SetTexture("_BaseMap", T("Police_Face", false, 2048)); m.SetTexture("_BumpMap", T("Police_Face_Normal", true, 2048)); m.SetFloat("_BumpScale", 1.2f);
+                var mask = (TextureImporter)AssetImporter.GetAtPath(Police + "Textures/Police_Face_Mask.png"); if (mask.sRGBTexture) { mask.sRGBTexture = false; mask.maxTextureSize = 1024; mask.SaveAndReimport(); }
+                m.SetTexture("_MaskMap", AssetDatabase.LoadAssetAtPath<Texture2D>(mask.assetPath));
+            }
             EditorUtility.SetDirty(m); return m;
         }
 

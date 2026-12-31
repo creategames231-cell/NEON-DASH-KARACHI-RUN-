@@ -24,16 +24,23 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 3425288f0de980c4788acfe19d804009, type: 3}
+        m_Scale: {x: 0.7692308, y: 0.7692308}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Bump: 1
     - _Cull: 2
-    - _Gloss: 0.55
+    - _Gloss: 0.5
     - _Glow: 0
-    - _TexAmount: 0
-    - _TexGain: 1
+    - _Grime: 0.7
+    - _Stains: 1
+    - _TexAmount: 0.35
+    - _TexGain: 4.85
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _SkyTint: {r: 0.62, g: 0.74, b: 0.86, a: 1}

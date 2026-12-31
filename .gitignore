@@ -42,3 +42,5 @@ Thumbs.db
 # Mixamo originals: free to use in the game, not to be shared on their own
 /Assets/NeonDash/Art/Characters/Animations/Mixamo/
 /Assets/NeonDash/Art/Characters/Animations/Mixamo.meta
+# Python
+__pycache__/

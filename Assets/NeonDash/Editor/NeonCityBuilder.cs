@@ -19,14 +19,20 @@ namespace NeonDash.EditorTools
         public const string ScenePath = Root + "Scenes/Run.unity";
         const float ChunkLength = 40f;
 
-        /// <summary>Development build for measuring real performance outside the Editor.</summary>
+        /// <summary>The game as players get it.</summary>
         [MenuItem("Neon Dash/Build Windows Player")]
-        public static string BuildWindows()
+        public static string BuildWindows() => Windows("Builds/Windows/NeonDash.exe", BuildOptions.None);
+
+        /// <summary>For AgentScripts/perf.sh: only a development build can log its frame times.</summary>
+        [MenuItem("Neon Dash/Build Windows Player (Measuring)")]
+        public static string BuildWindowsMeasuring() => Windows("Builds/WindowsDev/NeonDash.exe", BuildOptions.Development);
+
+        static string Windows(string to, BuildOptions options)
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(x => x.enabled).Select(x => x.path).ToArray(), locationPathName = "Builds/Windows/NeonDash.exe",
-                target = BuildTarget.StandaloneWindows64, options = BuildOptions.Development
+                scenes = EditorBuildSettings.scenes.Where(x => x.enabled).Select(x => x.path).ToArray(), locationPathName = to,
+                target = BuildTarget.StandaloneWindows64, options = options
             });
             return $"{report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB, {report.summary.totalTime.TotalSeconds:F0} s";
         }

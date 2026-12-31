@@ -35,9 +35,9 @@ namespace NeonDash.EditorTools
             var clips = Clips();
             var catalog = Catalog();
             var pickupKit = LoadKit(Art + "ND_Pickups.fbx");
-            var things = PowerUps.ToDictionary(n => n, n => Thing(n, pickupKit, mats));
+            var clean = new Dictionary<string, Material>(mats) { ["K_Gloss"] = mats["K_Coin"], ["K_Paint"] = mats["K_Cloth"] }; var things = PowerUps.ToDictionary(n => n, n => Thing(n, pickupKit, clean));
             var hero = BuildHero(clips, things, catalog); var police = BuildPolice(clips);
-            var people = new People(clips, mats["K_Paint"]);
+            var people = new People(clips, mats);
             var city = LoadKit(Art + "ND_KarachiCity.fbx");
             var walkers = people.Walkers();
             var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
@@ -46,6 +46,20 @@ namespace NeonDash.EditorTools
             BuildScene(scene, chunks, hero, police, obstacles, things, catalog, mats);
             AssetDatabase.SaveAssets();
             return $"built {chunks.Length} chunks, {obstacles.types.Length} obstacle types, {ScenePath}";
+        }
+
+        /// <summary>Only the street pieces, for work on the shops and buildings: much faster than the whole level.</summary>
+        [MenuItem("Neon Dash/Build Karachi Street and Traffic Only")]
+        public static string BuildStreet()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "cancelled";
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var mats = Materials(); var people = new People(Clips(), mats); var city = LoadKit(Art + "ND_KarachiCity.fbx"); var walkers = people.Walkers();
+            var chunks = Layouts.Select((l, i) => BuildChunk(i, l, city, mats, people, walkers)).ToArray();
+            BuildObstacles(LoadKit(Art + "ND_KarachiTraffic.fbx"), mats, people); people.Dispose();
+            var track = AssetDatabase.LoadAssetAtPath<TrackSettings>(Data + "Track_Karachi.asset"); track.chunks = chunks; EditorUtility.SetDirty(track); AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(ScenePath);
+            return $"built {chunks.Length} chunks";
         }
 
         // ------------------------------------------------------------ materials
@@ -59,7 +73,38 @@ namespace NeonDash.EditorTools
                 imp.textureCompression = atlas ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed;
                 imp.SaveAndReimport();
             }
+            foreach (var n in new[] { "Road", "Paver", "Wall", "Stone" })
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(Tex + n + "_Detail.png");
+                if (!imp.sRGBTexture && imp.anisoLevel == 4) continue;
+                imp.sRGBTexture = false; imp.anisoLevel = 4; imp.maxTextureSize = 1024; imp.mipmapEnabled = true; imp.wrapMode = TextureWrapMode.Repeat; imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                imp.SaveAndReimport();
+            }
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(Tex + "KarachiShops.jpg");      // shop interiors: half size on phones
+                if (imp.maxTextureSize != 4096)
+                {
+                    imp.maxTextureSize = 4096; imp.anisoLevel = 8; imp.mipmapEnabled = true; imp.wrapMode = TextureWrapMode.Repeat; imp.textureCompression = TextureImporterCompression.Compressed;
+                    var phone = imp.GetPlatformTextureSettings("Android"); phone.overridden = true; phone.maxTextureSize = 2048; phone.format = TextureImporterFormat.ASTC_6x6; imp.SetPlatformTextureSettings(phone);
+                    imp.SaveAndReimport();
+                }
+            }
+            foreach (var n in new[] { "People.jpg", "Women.jpg" })
+            {
+                var imp = (TextureImporter)AssetImporter.GetAtPath(Tex + n);            // faces and clothes of the passers-by
+                if (!imp.GetPlatformTextureSettings("Android").overridden)
+                {
+                    imp.maxTextureSize = 2048; imp.anisoLevel = 4; imp.mipmapEnabled = true; imp.wrapMode = TextureWrapMode.Clamp; imp.textureCompression = TextureImporterCompression.CompressedHQ;
+                    var phone = imp.GetPlatformTextureSettings("Android"); phone.overridden = true; phone.maxTextureSize = 1024; phone.format = TextureImporterFormat.ASTC_6x6; imp.SetPlatformTextureSettings(phone);
+                    imp.SaveAndReimport();
+                }
+            }
             var d = new Dictionary<string, Material>();
+            void Relief(string n, string detail, float bump, float stains, float grime, Color? tint = null)     // see Street.shader
+            {
+                var m = d[n]; m.SetTexture("_DetailMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + detail + "_Detail.png") ?? throw new Exception("missing " + detail));
+                m.EnableKeyword("_RELIEF"); m.SetFloat("_Bump", bump); m.SetFloat("_Stains", stains); m.SetFloat("_Grime", grime); m.SetColor("_BaseColor", tint ?? Color.white);
+            }
             void M(string n, string map, float metresPerTile, float gain, float amount, float gloss = 0f, float glow = 0f)
             {
                 var m = Asset(Mats + n + ".mat", () => new Material(Shader.Find("NeonDash/Street")));
@@ -69,9 +114,12 @@ namespace NeonDash.EditorTools
                 m.SetFloat("_TexGain", gain); m.SetFloat("_TexAmount", amount); m.SetFloat("_Gloss", gloss); m.SetFloat("_Glow", glow);
                 m.enableInstancing = true; EditorUtility.SetDirty(m); d[n] = m;
             }
-            M("K_Road", "Road.jpg", 5f, 1.75f, 1f); M("K_Paver", "Paver.jpg", 3.4f, 2.1f, 0.9f); M("K_Wall", "Wall.jpg", 5f, 2.45f, 0.95f); M("K_Stone", "Stone.jpg", 2.4f, 2.9f, 1f);
-            M("K_Paint", null, 1f, 1f, 0f); M("K_Gloss", null, 1f, 1f, 0f, 0.55f); M("K_Glass", null, 1f, 1f, 0f, 1f); M("K_Glow", null, 1f, 1f, 0f, 0f, 1.4f);
-            M("K_Atlas", "KarachiAtlas.png", 1f, 1f, 1f, 0.12f); M("K_Naka", "Naka.png", 1f, 1f, 1f, 0.12f);
+            M("K_Road", "Road.jpg", 5f, 1.75f, 1f); M("K_Paver", "Paver.jpg", 3f, 1.9f, 1f); M("K_Wall", "Wall.jpg", 4f, 3.9f, 1f); M("K_Stone", "Stone.jpg", 3f, 2.9f, 1f);
+            M("K_Paint", "Wall.jpg", 1.7f, 4.85f, 0.7f); M("K_Cloth", null, 1f, 1f, 0f); M("K_Gloss", "Wall.jpg", 1.3f, 4.85f, 0.35f, 0.5f); M("K_Coin", null, 1f, 1f, 0f, 0.55f); M("K_Fruit", "Wall.jpg", 0.35f, 4.85f, 0.35f, 0.16f); M("K_Glass", null, 1f, 1f, 0f, 1f); M("K_Glow", null, 1f, 1f, 0f, 0f, 1.4f);
+            M("K_Atlas", "KarachiAtlas.png", 1f, 1f, 1f, 0.12f); M("K_Naka", "Naka.png", 1f, 1f, 1f, 0.12f); M("K_Shops", "KarachiShops.jpg", 1f, 1.1f, 1f, 0.08f); M("K_People", "People.jpg", 1f, 1.15f, 1f, 0.05f); M("K_Women", "Women.jpg", 1f, 1.15f, 1f, 0.05f); d["K_People"].SetFloat("_Cull", 0f); d["K_Women"].SetFloat("_Cull", 0f);
+            Relief("K_Road", "Road", 1f, 9.1f, 0f); Relief("K_Paver", "Paver", 1f, 5.3f, 0f, new Color(0.93f, 0.95f, 1f));
+            Relief("K_Wall", "Wall", 1.3f, 4.85f, 0.75f); Relief("K_Stone", "Stone", 1f, 2.9f, 0.6f, new Color(0.8f, 0.92f, 1.15f)); Relief("K_Paint", "Wall", 0.7f, 4.85f, 0.5f);
+            foreach (var (n, grime) in new[] { ("K_Gloss", 0.7f), ("K_Atlas", 0.45f), ("K_Shops", 0.3f) }) d[n].SetFloat("_Grime", grime);     // splashed by the street; pickups use the clean K_Coin
             return d;
         }
 
@@ -153,19 +201,20 @@ namespace NeonDash.EditorTools
                 return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
             }
             var d = new Dictionary<string, Material>();
-            void L(string n, string map, float smooth, string bump = null, float bumpScale = 1f, float cut = 0f, Color? tint = null, float tile = 1f, bool two = false)
+            void L(string n, string map, float smooth, string bump = null, float bumpScale = 1f, float cut = 0f, Color? tint = null, float tile = 1f, bool two = false, int size = 1024)
             {
                 var m = Asset(Hero + n + ".mat", () => new Material(Shader.Find("Universal Render Pipeline/Lit")));
-                if (map != null) m.SetTexture("_BaseMap", T(map, false, cut > 0f));
+                if (map != null) m.SetTexture("_BaseMap", T(map, false, cut > 0f, size));
                 m.SetTextureScale("_BaseMap", Vector2.one * tile);
                 m.SetColor("_BaseColor", tint ?? Color.white); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
-                if (bump != null) { m.SetTexture("_BumpMap", T(bump, true)); m.SetFloat("_BumpScale", bumpScale); m.EnableKeyword("_NORMALMAP"); }
+                if (bump != null) { m.SetTexture("_BumpMap", T(bump, true, size: size)); m.SetFloat("_BumpScale", bumpScale); m.EnableKeyword("_NORMALMAP"); }
                 if (cut > 0f) { m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", cut); m.EnableKeyword("_ALPHATEST_ON"); m.renderQueue = (int)RenderQueue.AlphaTest; }
                 m.SetFloat("_Cull", cut > 0f || two ? 0f : 2f);
                 EditorUtility.SetDirty(m); d[n] = m;
             }
             L("Hero_Shoes", "Hero_Shoes", 0.3f); L("Hero_Button", null, 0.6f, tint: new Color(0.85f, 0.84f, 0.8f));
-            L("Hero_Cloth", "Cloth", 0.08f, "Cloth_Normal", 0.7f, tile: 2f, tint: new Color(0.93f, 0.93f, 0.92f), two: true); L("Hero_Trim", "Cloth", 0.12f, "Cloth_Normal", 0.35f, tile: 2f, tint: new Color(0.88f, 0.88f, 0.87f), two: true);
+            // folds painted for this very cut: Blender/hero_cloth.py
+            L("Hero_Cloth", "Hero_Folds", 0.08f, "Hero_Folds_Normal", 1f, tint: new Color(0.93f, 0.93f, 0.92f), two: true, size: 2048); L("Hero_Trim", "Hero_Folds", 0.12f, "Hero_Folds_Normal", 0.3f, tint: new Color(0.88f, 0.88f, 0.87f), two: true, size: 2048);
 
             // his own shaders: skin that scatters light, strands with a highlight along them, eyes with depth
             Material Own(string n, string shader, Texture2D map)
@@ -378,11 +427,17 @@ namespace NeonDash.EditorTools
         /// <summary>Poses the light pedestrian with library clips: baked into the street when he stands still, animated when he walks.</summary>
         sealed class People : IDisposable
         {
-            readonly Dictionary<string, AnimationClip> clips; readonly Material paint; readonly GameObject source; readonly GameObject bin = new GameObject("People (temporary)");
+            readonly Dictionary<string, AnimationClip> clips; readonly Material paint, paintW; readonly GameObject[] sources, women; readonly GameObject bin = new GameObject("People (temporary)");
             static readonly int[] Clothes = { 0xF0EEE6, 0x9FB4C7, 0xB9A27C, 0x5C6B73, 0x7C8F6A, 0xE4DCC8, 0x3D4A5C, 0xA98F86, 0x6E8FB0, 0xD8D2C2 };
-            int next;
+            /// <summary>Lawn suits: the dye of the suit and of the scarf that goes with it.</summary>
+            static readonly (int suit, int scarf)[] Suits = { (0x8E2B45, 0xE8C9A0), (0x1F7F7A, 0xF0E4C8), (0xD29A35, 0x7A2A3C), (0x6E4C93, 0xD9C2E8), (0xE3DCCB, 0xB8475E), (0x2F6B4A, 0xE7D27A), (0x3C5D9A, 0xEDE6DA), (0xC76B7F, 0x5B3042) };
+            int next, nextW;
 
-            public People(Dictionary<string, AnimationClip> clips, Material paint) { this.clips = clips; this.paint = paint; source = ImportHuman(Hero + "ND_Npc.fbx"); }
+            public People(Dictionary<string, AnimationClip> clips, Dictionary<string, Material> mats)
+            {
+                this.clips = clips; paint = mats["K_People"]; paintW = mats["K_Women"]; women = Enumerable.Range(1, 4).Select(i => ImportHuman(Hero + $"ND_Woman{i}.fbx")).ToArray();
+                sources = Enumerable.Range(1, 4).Select(i => ImportHuman(Hero + $"ND_Npc{i}.fbx")).ToArray();
+            }
             public void Dispose() => UnityEngine.Object.DestroyImmediate(bin);
 
             Color[] Dress(Mesh m)
@@ -391,10 +446,16 @@ namespace NeonDash.EditorTools
                 return m.colors.Select(c => c.r > 0.9f && c.g > 0.9f ? cloth : c).ToArray();
             }
 
-            /// <summary>A frozen person as a mesh that can be merged into a chunk or a vehicle.</summary>
-            public MeshRenderer Pose(string clip, float time, Vector3 at, float yaw, float scale = 1f)
+            Color[] DressW(Mesh m)
             {
-                var go = UnityEngine.Object.Instantiate(source, bin.transform);
+                var (suit, scarf) = Suits[nextW++ * 3 % Suits.Length]; Color a = Hex(suit).linear, b = Hex(scarf).linear;
+                return m.colors.Select(c => c.r > 0.9f && c.g > 0.9f ? c.b > 0.5f ? a : b : c).ToArray();
+            }
+
+            /// <summary>A frozen person as a mesh that can be merged into a chunk or a vehicle.</summary>
+            public MeshRenderer Pose(string clip, float time, Vector3 at, float yaw, float scale = 1f, bool woman = false)
+            {
+                var go = UnityEngine.Object.Instantiate(woman ? women[nextW % women.Length] : sources[next % sources.Length], bin.transform); if (woman) scale *= 0.93f;
                 var anim = go.GetComponent<Animator>(); anim.applyRootMotion = false;
                 AnimationMode.StartAnimationMode(); AnimationMode.BeginSampling();
                 AnimationMode.SampleAnimationClip(go, clips[clip], time * clips[clip].length);
@@ -411,12 +472,12 @@ namespace NeonDash.EditorTools
                 float across = Side(rightLeg) - Side(leftLeg);
                 if (across < 0f) toRoot = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f)) * toRoot;
                 mesh.vertices = mesh.vertices.Select(v => toRoot.MultiplyPoint3x4(v)).ToArray(); mesh.normals = mesh.normals.Select(n => toRoot.MultiplyVector(n).normalized).ToArray();
-                mesh.colors = Dress(skin.sharedMesh); mesh.tangents = null; mesh.RecalculateBounds();
+                mesh.colors = woman ? DressW(skin.sharedMesh) : Dress(skin.sharedMesh); mesh.tangents = null; mesh.RecalculateBounds();
                 AnimationMode.StopAnimationMode();
                 UnityEngine.Object.DestroyImmediate(go);
                 var r = new GameObject("Person", typeof(MeshFilter), typeof(MeshRenderer)); r.transform.SetParent(bin.transform, false);
                 r.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); r.transform.localScale = Vector3.one * scale;
-                r.GetComponent<MeshFilter>().sharedMesh = mesh; r.GetComponent<MeshRenderer>().sharedMaterial = paint;
+                r.GetComponent<MeshFilter>().sharedMesh = mesh; r.GetComponent<MeshRenderer>().sharedMaterial = woman ? paintW : paint;
                 return r.GetComponent<MeshRenderer>();
             }
 
@@ -442,13 +503,13 @@ namespace NeonDash.EditorTools
             public GameObject[] Walkers()
             {
                 var walk = Controller(Out + "Walker.controller", c => c.layers[0].stateMachine.defaultState = State(c.layers[0].stateMachine, "Walk", clips["Walk_Loop"]));
-                return Enumerable.Range(0, 4).Select(i =>
+                return Enumerable.Range(0, 8).Select(i =>
                 {
-                    var go = (GameObject)PrefabUtility.InstantiatePrefab(source); go.name = "Walker_" + i;
+                    bool woman = i % 2 == 1; var go = (GameObject)PrefabUtility.InstantiatePrefab((woman ? women : sources)[i / 2]); go.name = "Walker_" + i; if (woman) go.transform.localScale *= 0.93f;
                     var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
-                    var mesh = UnityEngine.Object.Instantiate(skin.sharedMesh); mesh.colors = Dress(mesh);
+                    var mesh = UnityEngine.Object.Instantiate(skin.sharedMesh); mesh.colors = woman ? DressW(mesh) : Dress(mesh);
                     var stored = Store(mesh, go.name);
-                    skin.sharedMesh = stored; skin.sharedMaterial = paint; skin.shadowCastingMode = ShadowCastingMode.Off; skin.quality = SkinQuality.Bone2;
+                    skin.sharedMesh = stored; skin.sharedMaterial = woman ? paintW : paint; skin.shadowCastingMode = ShadowCastingMode.Off; skin.quality = SkinQuality.Bone2;
                     var a = go.GetComponent<Animator>(); a.applyRootMotion = false; a.runtimeAnimatorController = walk; a.cullingMode = AnimatorCullingMode.CullCompletely;
                     go.AddComponent<Kameez>(); go.AddComponent<Walker>();
                     var p = Fresh(go, go.name); UnityEngine.Object.DestroyImmediate(go); return p;
@@ -473,17 +534,17 @@ namespace NeonDash.EditorTools
         static GameObject BuildChunk(int index, string[] layout, Dictionary<string, MeshRenderer> kit, Dictionary<string, Material> mats, People people, GameObject[] walkers)
         {
             var parts = new Dictionary<string, MeshRenderer>(kit); var place = new List<(string, float)> { ("Poles", 0f) }; int n = 0;
-            void Person(string clip, float x, float z, float yaw, float y = 0.16f)
+            void Person(string clip, float x, float z, float yaw, float y = 0.16f, bool woman = false)
             {
-                string id = "person" + n++; parts[id] = people.Pose(clip, (n * 0.37f + index * 0.13f) % 1f, new Vector3(x, y, z), yaw, 0.95f + 0.08f * ((n * 7 + index) % 5) / 4f); place.Add((id, 0f));
+                string id = "person" + n++; parts[id] = people.Pose(clip, (n * 0.37f + index * 0.13f) % 1f, new Vector3(x, y, z), yaw, 0.95f + 0.08f * ((n * 7 + index) % 5) / 4f, woman); place.Add((id, 0f));
             }
             foreach (var e in layout)
             {
                 var s = e.Split('@'); float z = float.Parse(s[1]); place.Add((s[0], z));
                 float side = s[0].EndsWith("_L") ? -1f : 1f, inwards = -side * 90f;
-                if (s[0].StartsWith("Stall")) { Person("Idle_Talking_Loop", side * 6.75f, z, inwards); Person("Idle_Loop", side * 5.7f, z + 1.75f, 180f - side * 20f); }
+                if (s[0].StartsWith("Stall")) { Person("Idle_Talking_Loop", side * 6.75f, z, inwards); Person("Idle_Loop", side * 5.7f, z + 1.75f, 180f - side * 20f, woman: true); }
                 if (s[0].StartsWith("Dhaba")) { Person("Idle_Talking_Loop", side * 7.25f, z + 1f, inwards); Person("Sitting_Idle_Loop", side * 6.1f, z + 3.72f, 0f); Person("Sitting_Talking_Loop", side * 6.9f, z + 4.82f, 180f); }
-                if (s[0].StartsWith("B_Colonial") || s[0].StartsWith("B_FlatsC")) { Person("Idle_Talking_Loop", side * 7.5f, z + 3.4f, 20f * side); Person("Idle_Talking_Loop", side * 7.55f, z + 4.3f, 180f + 15f * side); }
+                if (s[0].StartsWith("B_Colonial") || s[0].StartsWith("B_FlatsC")) { bool pair = (index + (int)z / 10) % 2 == 0; Person("Idle_Talking_Loop", side * 7.5f, z + 4.55f, 20f * side, woman: pair); Person("Idle_Talking_Loop", side * 7.55f, z + 5.45f, 180f + 15f * side, woman: pair); }
                 if (s[0].StartsWith("B_Plaza")) Person("Idle_Loop", side * 7.6f, z + 11.5f, inwards);
             }
             var mesh = Merge(parts, mats, place, out var used); MeshLodUtility.GenerateMeshLods(mesh, 3);
@@ -589,7 +650,7 @@ namespace NeonDash.EditorTools
             GameObject Part(string n) => parts.First(p => p.Value == n).Key.gameObject;
             Wire(powers, ("motor", motor), ("flow", flow), ("obstacles", field), ("pickups", pickups), ("catalog", catalog), ("shield", Part("WornShield")), ("jetpack", Part("WornJetpack")), ("magnet", Part("WornMagnet")), ("flames", Part("Flames").GetComponent<ParticleSystem>()), ("wind", Wind(player.transform)));
             var sky2 = BuildWeather(systems, motor, flow, sun, hero, out var weather);
-            Wire(pickups, ("runner", motor), ("flow", flow), ("powers", powers), ("coinMesh", things["Coin"].GetComponent<MeshFilter>().sharedMesh), ("coinMaterial", mats["K_Gloss"]), ("sparkle", Sparkle(pickups.transform)));
+            Wire(pickups, ("runner", motor), ("flow", flow), ("powers", powers), ("coinMesh", things["Coin"].GetComponent<MeshFilter>().sharedMesh), ("coinMaterial", mats["K_Coin"]), ("sparkle", Sparkle(pickups.transform)));
             WireAll(pickups, "powerPrefabs", PowerUps.Skip(1).Select(n => things[n]));
             Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers), ("weather", weather));
             Wire(systems.AddComponent<GraphicsLevel>(), ("view", cam), ("sun", sun));

@@ -10,3 +10,5 @@ public static class Part
         catch (TargetInvocationException e) { return e.InnerException.ToString(); }
     }
 }
+// Only the materials, without rebuilding the level.
+public static class Mats { public static string Go() { typeof(NeonDash.EditorTools.KarachiBuilder).GetMethods(BindingFlags.NonPublic | BindingFlags.Static).First(x => x.Name == "Materials" && x.GetParameters().Length == 0).Invoke(null, null); AssetDatabase.SaveAssets(); return "ok"; } }
