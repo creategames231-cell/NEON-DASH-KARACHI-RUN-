@@ -16,9 +16,12 @@ namespace NeonDash
             [Tooltip("0 blue sky, 1 closed cloud."), Range(0f, 1f)] public float overcast;
             [Range(0f, 1f)] public float wet;
             [Tooltip("Trembling air and mirages on the road."), Range(0f, 1f)] public float heat;
+            [Tooltip("Share of the sky in cloud, and how dark their shadows on the street are."), Range(0f, 1f)] public float clouds, cloudShadow;
+            [Tooltip("Light the haze throws back when looking towards the sun.")] public Color glow;
+            [Tooltip("How much of the far skyline can be seen."), Range(0f, 1f)] public float clear;
         }
 
-        static readonly int Tint = Shader.PropertyToID("_Tint"), Grey = Shader.PropertyToID("_Grey"), Wet = Shader.PropertyToID("_NDWet"), Heat = Shader.PropertyToID("_NDHeat");
+        static readonly int Tint = Shader.PropertyToID("_Tint"), Grey = Shader.PropertyToID("_Grey"), Wet = Shader.PropertyToID("_NDWet"), Heat = Shader.PropertyToID("_NDHeat"), Glow = Shader.PropertyToID("_NDGlow"), Clear = Shader.PropertyToID("_Clear");
         [SerializeField] WeatherDirector director;
         [SerializeField] GameFlow flow;
         [SerializeField] RunnerMotor motor;
@@ -32,6 +35,9 @@ namespace NeonDash
         public event Action Flashed;
         /// <summary>He stepped into a puddle.</summary>
         public event Action Splashed;
+        /// <summary>For the clouds: how many, and how dark below them.</summary>
+        public float Cover => now.clouds;
+        public float CloudShadow => now.cloudShadow;
         float stepIn;
         Look from, to, now; float t = 1f, flash, nextFlash = 12f; Weather shown = (Weather)(-1); Material sky; Color horizon, ambientSky, ambientSide, ambientGround;
 
@@ -41,7 +47,7 @@ namespace NeonDash
             ambientSky = RenderSettings.ambientSkyColor; ambientSide = RenderSettings.ambientEquatorColor; ambientGround = RenderSettings.ambientGroundColor;
         }
         void OnEnable() { director.Changed += Refresh; Refresh(); }
-        void OnDisable() { director.Changed -= Refresh; Shader.SetGlobalFloat(Wet, 0f); Shader.SetGlobalFloat(Heat, 0f); }
+        void OnDisable() { director.Changed -= Refresh; Shader.SetGlobalFloat(Wet, 0f); Shader.SetGlobalVector(Glow, Vector4.zero); Shader.SetGlobalFloat(Heat, 0f); }
         void OnDestroy() => Destroy(sky);
 
         void Refresh()
@@ -85,14 +91,15 @@ namespace NeonDash
             sun.color = l.sunColor; sun.intensity = l.sun; sun.shadowStrength = l.shadow;
             // the picture's horizon has the colour of the clear day's haze: this makes it meet the haze of this day
             Color h = horizon.linear; float g = h.r * 0.2126f + h.g * 0.7152f + h.b * 0.0722f; h = Color.Lerp(h, new Color(g, g, g), l.overcast); Color w = haze.linear;
-            sky.SetVector(Tint, new Vector4(w.r / h.r, w.g / h.g, w.b / h.b, 1f)); sky.SetFloat(Grey, l.overcast);
+            sky.SetVector(Tint, new Vector4(w.r / h.r, w.g / h.g, w.b / h.b, 1f)); sky.SetFloat(Grey, l.overcast); sky.SetFloat(Clear, l.clear); Color air = l.glow.linear; air.a = 1f - l.overcast; Shader.SetGlobalVector(Glow, air);
             Shader.SetGlobalFloat(Wet, l.wet); Shader.SetGlobalFloat(Heat, l.heat);
         }
 
         static Look Mix(Look a, Look b, float t) => new Look
         {
             haze = Color.Lerp(a.haze, b.haze, t), reach = Vector2.Lerp(a.reach, b.reach, t), sunColor = Color.Lerp(a.sunColor, b.sunColor, t), sun = Mathf.Lerp(a.sun, b.sun, t), shadow = Mathf.Lerp(a.shadow, b.shadow, t),
-            ambient = Color.Lerp(a.ambient, b.ambient, t), overcast = Mathf.Lerp(a.overcast, b.overcast, t), wet = Mathf.Lerp(a.wet, b.wet, t), heat = Mathf.Lerp(a.heat, b.heat, t)
+            ambient = Color.Lerp(a.ambient, b.ambient, t), overcast = Mathf.Lerp(a.overcast, b.overcast, t), wet = Mathf.Lerp(a.wet, b.wet, t), heat = Mathf.Lerp(a.heat, b.heat, t),
+            clouds = Mathf.Lerp(a.clouds, b.clouds, t), cloudShadow = Mathf.Lerp(a.cloudShadow, b.cloudShadow, t), glow = Color.Lerp(a.glow, b.glow, t), clear = Mathf.Lerp(a.clear, b.clear, t)
         };
     }
 }

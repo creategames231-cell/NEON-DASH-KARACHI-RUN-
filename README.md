@@ -22,6 +22,9 @@ Enter or Space also starts a run from the menu.
 - **Power-ups:** Magnet (pulls coins in), Shield (survives one hit), Double Coins, Speed Chai (faster, smashes through), Jetpack (flies above the traffic past a trail of coins). Each has five upgrades in the shop (they last longer). Jetpacks can also be bought there (200 coins, up to 9) and used at any moment of a run with the button at the bottom right or the F key.
 - **Outfits:** six kameez colours, bought with coins.
 - **Weather:** clear, hot, rain (wet road, thunder) or cold (haze, breath). Chosen before each run and shown in the menu and after a run, so the player can dress for it. When the game is online it knows Karachi's real weather (Open-Meteo, only the city's fixed position is sent) and often uses it, marked LIVE. Offline it uses its own mix. The first two runs are always dry. `WeatherRules`, `LiveWeather`, `WeatherDirector`, `WeatherView`.
+- **Sky and air:** clouds with depth drift over the street and throw soft shadows on it; a far skyline of Karachi stands behind the haze; distant things turn blue, and the haze glows towards the sun. `Sky.shader`, `Air.hlsl`, `Atmosphere`; each weather's amounts are in `KarachiWeather.cs`.
+- **Smoke and dust:** exhaust behind everything with an engine, dust from wheels, steps, landings and slides (not in rain), specks in the sun. `StreetAir`.
+- **Sound with a place:** engines, horns, bells, brakes, siren and tea stalls are heard from where they are; engines drop in pitch as they pass. `StreetEars`.
 - **Coats:** raincoat (600) and winter jacket (900), worn over any outfit. Rain without the raincoat: slower lane changes that slide too far. Cold without the jacket: lower jumps, slower. A coat on a hot day: slower. The right coat takes all of that away and gives 25% more coins. Every obstacle stays passable without one (tested).
 - **Police naka:** from about 400 m, then every 450 to 700 m. Two lanes are shut, one is open. A whistle and a sign with the open lane come at least 60 m before it. Running into it ends the run at once ("CAUGHT!"), unless a shield, Speed Chai or the jetpack protects him.
   It is seen from far away: a board over the road, flashing lights, warning signs, a siren, whistles and officers who wave. A lane is shut by a barrier, a barrier with an officer, or a police mobile; the two may stand a few metres apart, and from about 2,200 m two nakas with different open lanes can follow each other. `NakaView`.
@@ -73,6 +76,7 @@ Enter or Space also starts a run from the menu.
 4. Coins and power-ups: `blender --background --factory-startup --python Blender/pickups_kit.py -- <project>`
 5. Menu art and icon: `node Blender/ui/build_ui.mjs <ffmpeg>`
 6. Music and sounds: `node Blender/audio/synth.mjs <ffmpeg>`
+7. Skyline, smoke puffs and cloud noise: `blender -b --factory-startup -P Blender/sky_kit.py -- all` (about a minute), then *Neon Dash > Build Karachi Scene Only*
 7. In Unity: **Neon Dash > Build Karachi** (or **Build Karachi Street and Traffic Only** after changes to shops and buildings). It regenerates materials, prefabs, the obstacle type list and the scene,
    so change those in `KarachiBuilder.cs`, not by hand. Values in `RunnerConfig` and the gap and difficulty values are kept.
 

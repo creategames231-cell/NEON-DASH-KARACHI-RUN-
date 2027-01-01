@@ -49,6 +49,10 @@ namespace NeonDash
         /// <summary>The closest rickshaw driving on this side, for its engine sound. Null when there is none.</summary>
         public Transform NearestMoving { get; private set; }
 
+        /// <summary>Everything with an engine that is on the road now. speed: metres a second along the street, away from the runner when positive, 0 while a bus stands. Filled anew each frame.</summary>
+        public struct Vehicle { public Transform t; public ObstacleType type; public float gap, speed; }
+        public List<Vehicle> Traffic { get; } = new List<Vehicle>(16);
+
         public int LiveCount => live.Count;
         public int Created { get; private set; }
         /// <summary>Name of the obstacle that ended the run.</summary>
@@ -102,7 +106,7 @@ namespace NeonDash
 
             float feet = runner.Vertical.Y, head = runner.Top, x = runner.Lanes.X, width = runner.Config.laneWidth;
             MoveFlying(z, d);
-            NearestMoving = null; EventAhead = null; EventGap = float.MaxValue; float nearest = 60f;
+            Traffic.Clear(); NearestMoving = null; EventAhead = null; EventGap = float.MaxValue; float nearest = 60f;
             for (int i = live.Count - 1; i >= 0; i--)
             {
                 var o = live[i];
@@ -119,6 +123,7 @@ namespace NeonDash
                     float to = o.spawn.at - d; if (to > 0f && to < EventGap) { EventGap = to; EventAhead = o.t; EventLane = o.spawn.lane; EventTop = type.top; }
                     if (!o.told && to < Mathf.Max(38f, runner.Speed * 3.2f) && flow.State == GameState.Running) { o.told = true; Happens?.Invoke(type.happening, o.t); }
                 }
+                if (moving && type.happening != StreetEvent.Cart) { bool stands = o.spawn.motion == Motions.Stopping && o.spawn.at - d <= o.spawn.crossEnd; Traffic.Add(new Vehicle { t = o.t, type = type, gap = gap, speed = stands ? 0f : -o.spawn.drift * runner.Speed }); }
                 if (moving && Mathf.Abs(gap) < nearest) { nearest = Mathf.Abs(gap); NearestMoving = o.t; }
 
                 // Swept along the track, so a slow frame cannot jump over a thin obstacle.

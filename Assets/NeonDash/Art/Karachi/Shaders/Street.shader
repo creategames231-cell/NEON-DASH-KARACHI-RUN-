@@ -29,6 +29,7 @@ Shader "NeonDash/Street"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half4 _SkyTint; half _TexGain; half _TexAmount; half _Gloss; half _Glow; half _Cull; half _Bump; half _Stains; half _Grime;
         CBUFFER_END
+        #include "Air.hlsl"
         half _NDWet;     // set by WeatherView for the whole street: 0 dry, 1 raining
         half _NDHeat;    // the same for a very hot day
         // Rings of single drops in the puddles: one drop in each cell of a grid, again and again. Returns the slope of the water.
@@ -122,6 +123,9 @@ Shader "NeonDash/Street"
                 Light sun = GetMainLight();
                 half shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.ws));
                 shade = lerp(shade, 1, GetMainLightShadowFade(i.ws));
+                #if !defined(ND_FLAT)
+                shade *= CloudSun(i.ws);
+                #endif
                 half lit = saturate(dot(n, sun.direction)) * shade;
                 half3 col = albedo * (sun.color * lit + i.sky * bounce);
                 // Clean paint, chrome and glass: a sun highlight and a cheap sky reflection.
@@ -141,7 +145,7 @@ Shader "NeonDash/Street"
                 half low = _NDHeat * saturate(face.y * 4 - 3) * smoothstep(0.085, 0.03, v.y);
                 float2 m = float2(i.ws.x * 0.8, i.ws.z * 0.15707963);
                 col = lerp(col, unity_FogColor.rgb * 1.12, low * smoothstep(0.1, 0.75, sin(m.y * 2 + sin(m.x + _Time.y * 0.9) + _Time.y * 0.35) * 0.5 + 0.5 + 0.2 * sin(m.x * 5 + _Time.y * 6 + m.y * 11)) * 0.85);
-                return half4(MixFog(col, i.fog), 1);
+                return half4(ThroughAir(col, i.ws, i.fog), 1);
             }
             ENDHLSL
         }

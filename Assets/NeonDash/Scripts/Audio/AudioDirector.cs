@@ -15,26 +15,29 @@ namespace NeonDash
         [SerializeField] WeatherView sky;
         [SerializeField, Tooltip("Optional: the siren of a police naka.")] NakaView naka;
         [SerializeField, Tooltip("Optional: the music steps back while somebody speaks.")] TalkDirector talk;
+        [SerializeField, Tooltip("Optional: the traffic, heard where it is.")] StreetEars ears;
         [Header("Music")]
         [SerializeField] AudioClip menuMusic;
         [SerializeField] AudioClip runMusic;
         [Header("Loops")]
         [SerializeField] AudioClip street;
-        [SerializeField] AudioClip engine, jet, rain, siren, tea;
+        [SerializeField] AudioClip jet, rain, siren, tea;
         [Header("Effects")]
         [SerializeField] AudioClip coin;
         [SerializeField] AudioClip jump, slide, land, stepA, stepB, crash, power, powerEnd, shieldBreak, boost, horn, click, buy, whistle, thunder, splash, busHorn, airBrake, cartBell;
 
-        AudioSource menuSource, runSource, streetSource, engineSource, jetSource, rainSource, sirenSource, teaSource;
+        AudioSource menuSource, runSource, streetSource, jetSource, rainSource, sirenSource, teaSource;
         readonly AudioSource[] voices = new AudioSource[10];
         int voice, streak; float lastCoin, stepIn; bool left;
         VerticalPhase phase; Transform honked; float thunderIn;
 
         void Awake()
         {
-            menuSource = Loop(menuMusic); runSource = Loop(runMusic); streetSource = Loop(street); engineSource = Loop(engine); jetSource = Loop(jet); rainSource = Loop(rain); sirenSource = Loop(siren); teaSource = Loop(tea);
+            menuSource = Loop(menuMusic); runSource = Loop(runMusic); streetSource = Loop(street); jetSource = Loop(jet); rainSource = Loop(rain); sirenSource = Place(siren, "Siren"); teaSource = Place(tea, "Tea stall");
             for (int i = 0; i < voices.Length; i++) { voices[i] = gameObject.AddComponent<AudioSource>(); voices[i].playOnAwake = false; voices[i].spatialBlend = 0f; }
         }
+
+        AudioSource Place(AudioClip c, string what) { var s = StreetEars.Placed(transform, what, true); s.clip = c; s.Play(); return s; }
 
         AudioSource Loop(AudioClip c)
         {
@@ -51,6 +54,9 @@ namespace NeonDash
             flow.StateChanged -= OnState; pickups.CoinTaken -= OnCoin; powers.Timers.Started -= OnPower; powers.Timers.Ended -= OnPowerEnd; powers.ShieldBroke -= OnShield; obstacles.Knocked -= OnKnock; obstacles.Happens -= OnHappens; sky.Flashed -= OnFlash; sky.Splashed -= OnSplash;
         }
 
+        /// <summary>From where the thing is, when somebody can hear it there.</summary>
+        void From(Transform at, AudioClip c, float volume, float pitch = 1f) { if (ears != null) ears.Say(c, at, volume, pitch); else Play(c, volume, pitch, Mathf.Clamp(at.position.x * 0.12f, -0.6f, 0.6f)); }
+
         void Play(AudioClip c, float volume = 1f, float pitch = 1f, float pan = 0f)
         {
             var s = voices[voice = (voice + 1) % voices.Length];
@@ -65,10 +71,10 @@ namespace NeonDash
         public void Whistle(float volume = 0.7f) => Play(whistle, volume, Random.Range(0.95f, 1.06f));
         void OnHappens(StreetEvent e, Transform at)
         {
-            float pan = Mathf.Clamp(at.position.x * 0.12f, -0.6f, 0.6f);
-            if (e == StreetEvent.FastBike) { Play(horn, 0.6f, 1.45f, pan); again = 0.55f; } else if (e == StreetEvent.BusStop) { Play(busHorn, 0.55f, 1f, pan); brakeIn = 1.15f; } else if (e == StreetEvent.Cart) Play(cartBell, 0.55f, 1f, pan); else if (e == StreetEvent.LaneRickshaw) Play(horn, 0.5f, 1f, pan);
+            caller = at;
+            if (e == StreetEvent.FastBike) { From(at, horn, 0.6f, 1.45f); again = 0.55f; } else if (e == StreetEvent.BusStop) { From(at, busHorn, 0.55f); brakeIn = 1.15f; } else if (e == StreetEvent.Cart) From(at, cartBell, 0.55f); else if (e == StreetEvent.LaneRickshaw) From(at, horn, 0.5f);
         }
-        float again, brakeIn;
+        float again, brakeIn; Transform caller;
         void OnSplash() => Play(splash, 0.38f, Random.Range(0.88f, 1.15f));
         void OnFlash() => thunderIn = Random.Range(0.5f, 1.4f);
 
@@ -99,20 +105,19 @@ namespace NeonDash
             Fade(runSource, state == GameState.Menu ? 0f : music * (running || state == GameState.Ready ? 0.85f : 0.3f), dt * 1.6f);
             Fade(streetSource, sound * (state == GameState.Menu ? 0.35f : 0.28f), dt);
             Fade(rainSource, weather.Current == Weather.Rain ? sound * (state == GameState.Menu ? 0.3f : 0.42f) : 0f, dt);
+            if (naka != null) sirenSource.transform.position = naka.transform.position + new Vector3(3f, 2f, 0f);
             Fade(sirenSource, running && naka != null ? sound * 0.3f * naka.Siren * naka.Siren : 0f, dt);
             Tea(sound, dt);
-            if (again > 0f && (again -= dt) <= 0f) Play(horn, 0.6f, 1.5f); if (brakeIn > 0f && (brakeIn -= dt) <= 0f) Play(airBrake, 0.6f);
+            if (again > 0f && (again -= dt) <= 0f) From(caller, horn, 0.6f, 1.5f); if (brakeIn > 0f && (brakeIn -= dt) <= 0f) From(caller, airBrake, 0.6f);
             if (thunderIn > 0f && (thunderIn -= dt) <= 0f) Play(thunder, 0.75f, Random.Range(0.9f, 1.1f));
             Fade(jetSource, running && powers.Timers.Has(PowerUp.Jetpack) ? sound * 0.6f : 0f, dt * 4f);
 
-            float loud = 0f; var near = obstacles.NearestMoving;
+            var near = obstacles.NearestMoving;
             if (running && near != null)
             {
-                Vector3 to = near.position - motor.transform.position; float far = Mathf.Abs(to.z);
-                loud = sound * 0.55f * Mathf.Clamp01(1f - far / 45f); engineSource.panStereo = Mathf.Clamp(to.x * 0.22f, -0.7f, 0.7f); engineSource.pitch = to.z > 0f ? 1.08f : 0.92f;
-                if (to.z > 4f && to.z < 24f && near != honked) { honked = near; if (Random.value < 0.45f) Play(horn, 0.45f, Random.Range(0.94f, 1.08f), engineSource.panStereo); }
+                float ahead = near.position.z - motor.transform.position.z;
+                if (ahead > 4f && ahead < 24f && near != honked) { honked = near; if (Random.value < 0.45f) From(near, horn, 0.45f, Random.Range(0.94f, 1.08f)); }
             }
-            Fade(engineSource, loud, dt * 3f);
             if (running) Feet(Time.deltaTime);
             phase = motor.Vertical.Phase;
         }
@@ -121,7 +126,7 @@ namespace NeonDash
         void Tea(float sound, float dt)
         {
             float loud = 0f; Vector3 me = motor.transform.position;
-            foreach (var s in TalkSpot.Open) if (s.topic == TalkTopic.ChaiStall) { Vector3 to = s.transform.position - me; float l = Mathf.Clamp01(1f - Mathf.Abs(to.z) / 24f); if (l > loud) { loud = l; teaSource.panStereo = Mathf.Clamp(to.x * 0.09f, -0.6f, 0.6f); } }
+            foreach (var s in TalkSpot.Open) if (s.topic == TalkTopic.ChaiStall) { Vector3 to = s.transform.position - me; float l = Mathf.Clamp01(1f - Mathf.Abs(to.z) / 24f); if (l > loud) { loud = l; teaSource.transform.position = s.transform.position; } }
             Fade(teaSource, sound * 0.5f * loud * loud, dt * 2f);
         }
 

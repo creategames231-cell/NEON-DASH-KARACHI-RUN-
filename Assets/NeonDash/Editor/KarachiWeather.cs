@@ -131,16 +131,17 @@ namespace NeonDash.EditorTools
             var view = systems.AddComponent<WeatherView>(); Wire(view, ("spray", spray), ("sweat", sweat)); Wire(view, ("director", director), ("flow", flow), ("motor", motor), ("sun", sun), ("rain", rain), ("splashes", ring), ("breath", breath));
             var looks = new[]
             {
-                new WeatherView.Look { haze = Haze, reach = new Vector2(45f, 205f), sunColor = Sun, sun = 1.55f, shadow = 0.75f, ambient = Color.white },
-                new WeatherView.Look { haze = Hex(0xE6CFA0), reach = new Vector2(30f, 170f), sunColor = Hex(0xFFDFA8), sun = 1.95f, shadow = 0.85f, ambient = new Color(1.08f, 1.03f, 0.92f), heat = 1f },
-                new WeatherView.Look { haze = Hex(0x8B969E), reach = new Vector2(24f, 150f), sunColor = Hex(0xC9D6E2), sun = 0.42f, shadow = 0.35f, ambient = new Color(0.80f, 0.88f, 0.98f), overcast = 0.92f, wet = 1f },
-                new WeatherView.Look { haze = Hex(0xCBD6DF), reach = new Vector2(12f, 118f), sunColor = Hex(0xE9EEF5), sun = 0.95f, shadow = 0.5f, ambient = new Color(0.90f, 0.98f, 1.10f), overcast = 0.75f },
+                new WeatherView.Look { haze = Haze, reach = new Vector2(45f, 205f), sunColor = Sun, sun = 1.55f, shadow = 0.75f, ambient = Color.white, clouds = 0.46f, cloudShadow = 0.42f, glow = Hex(0x8A6A42), clear = 1f },
+                new WeatherView.Look { haze = Hex(0xE6CFA0), reach = new Vector2(30f, 170f), sunColor = Hex(0xFFDFA8), sun = 1.95f, shadow = 0.85f, ambient = new Color(1.08f, 1.03f, 0.92f), heat = 1f, clouds = 0.24f, cloudShadow = 0.25f, glow = Hex(0xB08A50), clear = 0.72f },
+                new WeatherView.Look { haze = Hex(0x8B969E), reach = new Vector2(24f, 150f), sunColor = Hex(0xC9D6E2), sun = 0.42f, shadow = 0.35f, ambient = new Color(0.80f, 0.88f, 0.98f), overcast = 0.92f, wet = 1f, clouds = 0.97f, cloudShadow = 0.1f, glow = Color.black, clear = 0.5f },
+                new WeatherView.Look { haze = Hex(0xCBD6DF), reach = new Vector2(12f, 118f), sunColor = Hex(0xE9EEF5), sun = 0.95f, shadow = 0.5f, ambient = new Color(0.90f, 0.98f, 1.10f), overcast = 0.75f, clouds = 0.80f, cloudShadow = 0.12f, glow = Hex(0x30363C), clear = 0.4f },
             };
             var so = new SerializedObject(view); var list = so.FindProperty("looks"); list.arraySize = looks.Length;
             for (int i = 0; i < looks.Length; i++)
             {
                 var e = list.GetArrayElementAtIndex(i); var l = looks[i]; e.FindPropertyRelative("haze").colorValue = l.haze; e.FindPropertyRelative("reach").vector2Value = l.reach; e.FindPropertyRelative("sunColor").colorValue = l.sunColor; e.FindPropertyRelative("sun").floatValue = l.sun;
                 e.FindPropertyRelative("shadow").floatValue = l.shadow; e.FindPropertyRelative("ambient").colorValue = l.ambient; e.FindPropertyRelative("overcast").floatValue = l.overcast; e.FindPropertyRelative("wet").floatValue = l.wet; e.FindPropertyRelative("heat").floatValue = l.heat;
+                e.FindPropertyRelative("clouds").floatValue = l.clouds; e.FindPropertyRelative("cloudShadow").floatValue = l.cloudShadow; e.FindPropertyRelative("glow").colorValue = l.glow; e.FindPropertyRelative("clear").floatValue = l.clear;
             }
             so.ApplyModifiedPropertiesWithoutUndo(); return view;
         }

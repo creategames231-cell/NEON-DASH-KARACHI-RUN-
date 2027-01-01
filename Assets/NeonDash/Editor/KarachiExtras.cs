@@ -139,8 +139,9 @@ namespace NeonDash.EditorTools
                 return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             }
             Wire(a, parts);
-            Wire(a, ("menuMusic", C("music_menu", true)), ("runMusic", C("music_run", true)), ("street", C("street_loop")), ("engine", C("rickshaw_loop")), ("jet", C("jet_loop")), ("coin", C("coin")), ("jump", C("jump")), ("slide", C("slide")), ("land", C("land")),
+            Wire(a, ("menuMusic", C("music_menu", true)), ("runMusic", C("music_run", true)), ("street", C("street_loop")), ("jet", C("jet_loop")), ("coin", C("coin")), ("jump", C("jump")), ("slide", C("slide")), ("land", C("land")),
                 ("stepA", C("step1")), ("stepB", C("step2")), ("crash", C("crash")), ("power", C("power")), ("powerEnd", C("power_end")), ("shieldBreak", C("shield_break")), ("boost", C("boost")), ("horn", C("horn")), ("rain", C("rain_loop")), ("whistle", C("whistle")), ("thunder", C("thunder")), ("splash", C("splash")), ("busHorn", C("bus_horn")), ("airBrake", C("air_brake")), ("cartBell", C("cart_bell")), ("siren", C("siren_loop")), ("tea", C("tea_loop")), ("click", C("click")), ("buy", C("buy")));
+            var ears = a.gameObject.AddComponent<StreetEars>(); Wire(a, ("ears", ears)); Wire(ears, parts.Where(p => p.Item1 is "flow" or "motor" or "obstacles").ToArray()); Wire(ears, ("rickshaw", C("rickshaw_loop")), ("bus", C("bus_loop")), ("bike", C("bike_loop")), ("whoosh", C("whoosh")));
         }
 
         // ------------------------------------------------------------ screens

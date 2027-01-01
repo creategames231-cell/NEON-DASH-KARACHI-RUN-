@@ -666,8 +666,7 @@ namespace NeonDash.EditorTools
             var track = Asset(Data + "Track_Karachi.asset", ScriptableObject.CreateInstance<TrackSettings>);
             track.chunks = chunks; track.chunkLength = ChunkLength; track.chunksAhead = 5; track.detailUntil = new[] { 56f, 94f }; track.opening = Opening; EditorUtility.SetDirty(track);
 
-            PaintSky();
-            var sky = Asset(Mats + "KarachiSky.mat", () => new Material(Shader.Find("NeonDash/Sky"))); sky.shader = Shader.Find("NeonDash/Sky"); sky.SetVector("_Tint", Vector4.one); sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(Tex + "KarachiSky.png")); EditorUtility.SetDirty(sky);
+            var sky = SkyMaterial();
             RenderSettings.skybox = sky; RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = Hex(0xA9C3DC) * 0.95f; RenderSettings.ambientEquatorColor = Hex(0xC9B79C) * 0.8f; RenderSettings.ambientGroundColor = Hex(0x8C7A64) * 0.75f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = Haze; RenderSettings.fogStartDistance = 45f; RenderSettings.fogEndDistance = 205f;
@@ -697,7 +696,7 @@ namespace NeonDash.EditorTools
             var parts = hero.GetComponentsInChildren<Transform>(true).ToDictionary(t => t, t => t.name);
             GameObject Part(string n) => parts.First(p => p.Value == n).Key.gameObject;
             Wire(powers, ("motor", motor), ("flow", flow), ("obstacles", field), ("pickups", pickups), ("catalog", catalog), ("shield", Part("WornShield")), ("jetpack", Part("WornJetpack")), ("magnet", Part("WornMagnet")), ("flames", Part("Flames").GetComponent<ParticleSystem>()), ("wind", Wind(player.transform)));
-            var sky2 = BuildWeather(systems, motor, flow, sun, hero, out var weather);
+            var sky2 = BuildWeather(systems, motor, flow, sun, hero, out var weather); BuildAir(motor, flow, field, weather, sky2);
             Wire(pickups, ("runner", motor), ("flow", flow), ("powers", powers), ("coinMesh", things["Coin"].GetComponent<MeshFilter>().sharedMesh), ("coinMaterial", mats["K_Coin"]), ("sparkle", Sparkle(pickups.transform)));
             WireAll(pickups, "powerPrefabs", PowerUps.Skip(1).Select(n => things[n]));
             Wire(score, ("motor", motor), ("flow", flow), ("pickups", pickups), ("powers", powers), ("weather", weather));
@@ -728,30 +727,6 @@ namespace NeonDash.EditorTools
             var g = Get<ColorAdjustments>(); g.saturation.Override(12f); g.contrast.Override(10f); g.postExposure.Override(0.1f);
             Get<WhiteBalance>().temperature.Override(8f);
             EditorUtility.SetDirty(p); return p;
-        }
-
-        /// <summary>Hazy Karachi afternoon: pale blue over warm dust, thin cloud, and a far line of flats and minarets.</summary>
-        static void PaintSky()
-        {
-            const int W = 2048, H = 1024; string path = Tex + "KarachiSky.png";
-            if (!File.Exists(path))
-            {
-                var px = new Color[W * H];
-                for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
-                {
-                    float e = (y / (float)H - 0.5f) * 180f;
-                    Color c = e <= 0f ? Haze : Color.Lerp(Haze, Color.Lerp(Hex(0xA9CBE3), SkyBlue, Mathf.Clamp01((e - 22f) / 50f)), Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((e - 2f) / 24f)));
-                    float cloud = Tiled(x, y * 3 % W, W, 8) * 0.5f + Tiled(x, y * 3 % W, W, 24) * 0.3f + Tiled(x, y * 3 % W, W, 64) * 0.2f;
-                    c = Color.Lerp(c, Hex(0xF7F3EA), Mathf.Clamp01((cloud - 0.52f) * 3.2f) * Mathf.Clamp01((e - 8f) / 14f) * 0.75f);
-                    int id = x / 26; float top = 3f + 6.5f * Mathf.Pow(Hash(id, 0, 91), 1.6f);
-                    if (id % 23 == 7) top = Mathf.Abs(x % 26 - 13) < 3 ? 14f : 3f;         // minaret
-                    if (e > 0f && e < top && x % 26 > 1) { c = Color.Lerp(Haze, Hex(0x9C98A0), 0.34f); if (x % 6 < 2 && y % 5 < 2) c = Color.Lerp(c, Hex(0x77747F), 0.3f); }
-                    c.a = 1f; px[y * W + x] = c;
-                }
-                var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.SetPixels(px); File.WriteAllBytes(path, t.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(t);
-                AssetDatabase.ImportAsset(path);
-                var imp = (TextureImporter)AssetImporter.GetAtPath(path); imp.mipmapEnabled = false; imp.wrapMode = TextureWrapMode.Repeat; imp.wrapModeV = TextureWrapMode.Clamp; imp.textureCompression = TextureImporterCompression.CompressedHQ; imp.SaveAndReimport();
-            }
         }
     }
 }
