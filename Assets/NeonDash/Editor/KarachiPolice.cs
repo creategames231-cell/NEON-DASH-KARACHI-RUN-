@@ -75,7 +75,7 @@ namespace NeonDash.EditorTools
             p.Hips(p.B(HumanBodyBones.Hips).position.y - 0.03f - 0.015f * s); p.Turn(HumanBodyBones.Spine, 3f + 2f * s); p.Turn(HumanBodyBones.Head, -3f + 6f * s);
             p.Leg(true, V(0.12f, -1f, 0.14f), V(0.04f, -1f, -0.12f), V(0.25f, -0.45f, 1f)); p.Leg(false, V(-0.16f, -1f, -0.06f), V(-0.08f, -1f, -0.12f), V(-0.3f, -0.45f, 1f));
             p.Arm(true, V(0.30f - 0.40f * s, -0.12f - 0.22f * s, 0.85f), V(0.10f - 0.30f * s, 0.30f - 0.25f * s, 0.90f)); p.Arm(false, V(-0.30f, -1f, 0.05f), V(0.02f, -0.75f, 0.62f));
-        });
+        }, true);
 
         static Material Plain(string name, Color color, float smooth) { var m = Asset(Mats + name + ".mat", () => new Material(Shader.Find("Universal Render Pipeline/Lit"))); m.SetColor("_BaseColor", color); m.SetFloat("_Smoothness", smooth); EditorUtility.SetDirty(m); return m; }
 

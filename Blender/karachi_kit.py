@@ -19,6 +19,8 @@ from shop_interiors import NAMES as SHOPS      # rendered interiors: their own 4
 CELLS.update({"s_" + n: (i % 4 * 512, i // 4 * 512, 512, 512) for i, n in enumerate(SHOPS)})
 CHUNK, KERB, FAC = 40.0, 4.35, 8.6          # facade line at x = +-8.6
 PAVE = 0.16
+FAC_R = 18.5                                # the right side lies beyond the divider and the other carriageway
+SHIFT = FAC_R - FAC
 
 
 def lin(h):
@@ -204,6 +206,41 @@ class Piece:
 
 
 # ================================================================= street
+def median(p, rng):
+    """Shahrah-e-Pakistan: on the right a paved divider with an iron fence, hedges and tall lamps, then the other carriageway."""
+    m0, m1, r1 = KERB + .22, 6.6, 15.0
+    iron, leaf = lin(0x3B3F3D), lin(0x3F6B2E)
+    for z in range(0, 40, 4):
+        p.quad((m0, PAVE, z), (m1, PAVE, z), (m1, PAVE, z + 4), (m0, PAVE, z + 4), "K_Paver", (.78, .72, .64), (0, 1, 0))
+        g = .9 + .1 * rng.random()
+        p.quad((m1 + .22, 0, z), (r1, 0, z), (r1, 0, z + 4), (m1 + .22, 0, z + 4), "K_Road", (g, g, g), (0, 1, 0))
+        p.quad((r1 + .22, PAVE, z), (FAC_R + 2.2, PAVE, z), (FAC_R + 2.2, PAVE, z + 4), (r1 + .22, PAVE, z + 4), "K_Paver", (.85, .8, .74), (0, 1, 0))
+    for i in range(40):
+        col = lin(0xE8B21A) if i % 2 else lin(0x24221F)
+        p.box(m1, m1 + .22, 0, PAVE + .02, i, i + 1, "K_Paint", col, "dbfl")
+        p.box(r1, r1 + .22, 0, PAVE + .02, i, i + 1, "K_Paint", col, "dbfr")
+    for x in (9.4, 12.2):
+        for z in range(2, 40, 5):
+            p.quad((x - .06, .006, z), (x + .06, .006, z), (x + .06, .006, z + 2.4), (x - .06, .006, z + 2.4), "K_Paint", lin(0xCFC9B4), (0, 1, 0))
+    fx = 5.75
+    for z in range(0, 40, 2):
+        p.box(fx - .05, fx + .05, PAVE, 1.25, z, z + .1, "K_Paint", RUST, "d")
+    for y in (.38, 1.02):
+        p.box(fx - .02, fx + .02, y, y + .05, 0, 40, "K_Paint", iron)
+    for i in range(160):
+        z = i * .25 + .05
+        p.box(fx - .012, fx + .012, PAVE, 1.14, z, z + .025, "K_Paint", iron, "du")
+    for i in range(30):
+        z = i * 1.33 + .6
+        r = .3 + .12 * rng.random()
+        p.ball((6.25, PAVE + r * 1.1, z), r, "K_Wall", tuple(c * (.8 + .4 * rng.random()) for c in leaf), seg=7, rows=5, sy=1.3)
+    for z in (10, 30):
+        p.tube((6.0, 0, z), (6.0, 10.5, z), .11, col=STEEL, seg=8, r2=.07)
+        for s in (-1, 1):
+            p.tube((6.0, 10.2, z), (6.0 + s * 1.5, 10.6, z), .04, col=STEEL, seg=5)
+            p.box(6.0 + s * 1.3, 6.0 + s * 1.85, 10.52, 10.66, z - .14, z + .14, "K_Paint", lin(0xC9CCD0))
+
+
 def street(kind):
     """One 40 m stretch: three lanes, painted kerbs, pavements."""
     p, rng = Piece("Street_" + kind, ao=False), random.Random(kind)
@@ -220,11 +257,12 @@ def street(kind):
     if kind != "B":
         c = (rng.choice((-2.5, 0, 2.5)), .008, 21)
         p.poly([(c[0] + .36 * math.cos(a * math.pi / 6), .008, c[2] + .36 * math.sin(a * math.pi / 6)) for a in range(12)], "K_Paint", lin(0x55524C), (0, 1, 0))
+    median(p, rng)
     for s in (-1, 1):
         for i in range(40):                                # yellow and black kerb blocks
             col = lin(0xE8B21A) if i % 2 else lin(0x24221F)
             p.box(s * KERB, s * (KERB + .22), 0, PAVE + .02, i, i + 1, "K_Paint", col, "dbf" + ("r" if s > 0 else "l"))
-        for z in range(0, 40, 4):
+        for z in range(0, 40 if s < 0 else 0, 4):
             g = .8 + .16 * rng.random()
             p.quad((s * (KERB + .2), PAVE, z), (s * (FAC + 2.2), PAVE, z), (s * (FAC + 2.2), PAVE, z + 4), (s * (KERB + .2), PAVE, z + 4), "K_Paver", (g, g * .97, g * .92), (0, 1, 0))
         p.quad((s * (KERB - .02), .005, 0), (s * (KERB - .5), .005, 0), (s * (KERB - .5), .005, 40), (s * (KERB - .02), .005, 40), "K_Road", (.72, .66, .56), (0, 1, 0))
@@ -233,13 +271,12 @@ def street(kind):
 
 def frame(side, z0, w):
     """Facade frame: u to the viewer's right, v up, d out of the wall."""
-    return (lambda p: (-FAC + p[2], p[1], z0 + p[0])) if side == "L" else (lambda p: (FAC - p[2], p[1], z0 + w - p[0]))
+    return (lambda p: (-FAC + p[2], p[1], z0 + p[0])) if side == "L" else (lambda p: (FAC_R - p[2], p[1], z0 + w - p[0]))
 
 
 SIGNS = [i for i in range(30)]
 # What each sign sells (the names are in build_atlas.mjs). None: always shut.
-SELLS = ["food", "gadget", "cloth", "food", "books", "shoes", "gadget", "cloth", "food", "sweets", "medicine", None, "food", "grocery", "gadget",
-         "gadget", "grocery", "sweets", "books", "sweets", "salon", "cloth", "tyres", "tyres", "office", "office", "food", "crockery", "office", "food"]
+SELLS = ["food","food","sweets","food","food","food","food","food","food","food","medicine","food","food","food","food","food","food","food","food","sweets","sweets","sweets","tyres","sweets","sweets","food","food","food","food","sweets"]
 CANVAS = (0x3F6F86, 0x9C4034, 0x4C7A55, 0xCBBB97, 0xC07A33, 0x5C6E8C)
 FABRIC = (0x9E2A4A, 0x2D5F8A, 0x3E7550, 0xD29A2E, 0xE4DCCB, 0x5E3A78, 0xB5542C, 0x1F4E5F)
 JUTE, ALU = lin(0xB79E72), lin(0xB4B8BA)
@@ -453,7 +490,7 @@ def awning(p, rng, u0, u1, zt, zb, o):
     p.wire((u0, zb, o - .02), (u1, zb, o - .02), sag * .8, .012, B, 5)
 
 
-def shopfront(p, rng, W, H=4.3, wall=("K_Wall", CREAM)):
+def shopfront(p, rng, W, H=4.3, wall=("K_Wall", CREAM), lead=(), blades=True):
     n = max(2, round(W / 3.35))
     b = W / n
     rng.shuffle(SIGNS)
@@ -462,9 +499,9 @@ def shopfront(p, rng, W, H=4.3, wall=("K_Wall", CREAM)):
         p.box(u0 - .02, u0 + .2, 0, H, -.05, .12, *wall, skip="d")
         p.box(u1 - .2, u1 + .02, 0, H, -.05, .12, *wall, skip="d")
         a0, a1 = u0 + .2, u1 - .2
-        s = SIGNS[i % 30]
+        s = lead[i] if i < len(lead) else SIGNS[i % 30]
         kind = SELLS[s]
-        if kind is None or rng.random() < .16:             # closed shutter in its steel rails
+        if i >= len(lead) and (kind is None or rng.random() < .16):             # closed shutter in its steel rails
             p.quad((a0, .1, -.1), (a1, .1, -.1), (a1, 3.1, -.1), (a0, 3.1, -.1), "K_Shops", W_, (0, 0, 1), rng.choice(("s_shutterA", "s_shutterA", "s_shutterB", "s_shutterC")))
             for x in (a0, a1 - .07):
                 p.box(x, x + .07, .1, 3.1, -.1, -.03, "K_Paint", ALU, "udb")
@@ -498,9 +535,20 @@ def shopfront(p, rng, W, H=4.3, wall=("K_Wall", CREAM)):
         for x in (x0 - .01, x1 - .03):
             q = [(x, y0, .235), (x + .04, y0, .235), (x + .04, y0 + h, .235 + t), (x, y0 + h, .235 + t)]
             p.poly(q, "K_Paint", ALU, (0, -.2, 1))
-        if rng.random() < .55:
+        if i < len(lead) and s == 1:                       # Javed Nihari: the row of lamps under the board
+            x = u0 + .15
+            while x < u1 - .1:
+                p.ball((x, 3.2, .34), .06, "K_Glow", (1, .96, .86))
+                x += .22
+        if i < len(lead) and s == 2:                       # Dhamthal: the iron railing over the board
+            x = u0 + .05
+            while x < u1:
+                p.box(x, x + .035, y0 + h, y0 + h + .7, .1, .14, "K_Paint", DARK, "d")
+                x += .2
+            p.box(u0, u1, y0 + h + .66, y0 + h + .72, .08, .16, "K_Paint", DARK)
+        if i >= len(lead) and rng.random() < .55:
             awning(p, rng, u0 + .1, u1 - .1, 3.2, rng.uniform(2.5, 2.7), rng.uniform(1.5, 2.0))
-        if rng.random() < .6:                              # blade sign sticking out to the street
+        if blades and i >= len(lead) and rng.random() < .6:           # blade sign sticking out to the street
             s2 = SIGNS[(i + 9) % 30]
             y, z = rng.uniform(4.6, 5.3), u1 - .15
             for nx, a, bb in ((-1, .15, 1.75), (1, 1.75, .15)):
@@ -548,68 +596,11 @@ def body(p, W, H, D, wall, y0=0):
         p.quad((u, 0, 0), (u, 0, -D), (u, H, -D), (u, H, 0), *wall, n=(n, 0, 0))
 
 
-def arch_window(p, u, v, w, h, m, col, cell="green"):
-    """Colonial Saddar window: louvred shutters under a stone arch."""
-    r, n = w / 2, 8
-    uv = CELLS[cell]
-    U = lambda x, y: ((uv[0] + 4 + (uv[2] - 8) * (x + r) / w) / 2048, 1 - (uv[1] + uv[3] - 4 - (uv[3] - 8) * min(1, y / (h + r))) / 2048)
-    pts = [(-r, 0), (r, 0)] + [(r * math.cos(a * math.pi / n), h + r * math.sin(a * math.pi / n)) for a in range(n + 1)]
-    p.poly([(u + x, v + y, .02) for x, y in pts], "K_Atlas", W_, (0, 0, 1), [U(x, y) for x, y in pts])
-    arc = [(r, 0)] + [(r * math.cos(a * math.pi / n), h + r * math.sin(a * math.pi / n)) for a in range(n + 1)] + [(-r, 0)]
-    k = (r + .16) / r
-    for a, b in zip(arc, arc[1:]):
-        A = [(u + a[0], v + a[1]), (u + b[0], v + b[1])]
-        O = [(u + a[0] * k, v + h + (a[1] - h) * k if a[1] >= h else v + a[1]), (u + b[0] * k, v + h + (b[1] - h) * k if b[1] >= h else v + b[1])]
-        p.poly([(*A[0], .14), (*O[0], .14), (*O[1], .14), (*A[1], .14)], m, col, (0, 0, 1))
-        mid = ((a[0] + b[0]) / 2, max(0, (a[1] + b[1]) / 2 - h) if a[1] >= h else 0)
-        p.poly([(*A[0], .02), (*A[1], .02), (*A[1], .14), (*A[0], .14)], m, col, (-mid[0], -mid[1], 0))
-        p.poly([(*O[0], 0), (*O[1], 0), (*O[1], .14), (*O[0], .14)], m, col, (mid[0], mid[1], 0))
-    p.box(u - .09, u + .09, v + h + r - .02, v + h + r + .3, .02, .22, m, col)
-    p.box(u - r - .22, u + r + .22, v - .14, v, 0, .24, m, col)
-
-
-def b_colonial(name, side, seed, W=20):
-    """Two and a half storeys of buff stone, like the old Saddar blocks."""
-    p, rng = Piece(f"B_{name}_{side}"), random.Random(seed)
-    p.xf = frame(side, 0, W)
-    col = lin(rng.choice((0xD8BE8C, 0xCFAE86)))
-    S = ("K_Stone", col)
-    L = tuple(c * 1.12 for c in col)
-    H = 12.4
-    p.quad((0, 4.3, 0), (W, 4.3, 0), (W, H, 0), (0, H, 0), *S, n=(0, 0, 1))
-    body(p, W, H, 9, S, 1)
-    shopfront(p, rng, W, 4.3, S)
-    n = round(W / 2.85)
-    for i in range(n):
-        u = (i + .5) * W / n
-        arch_window(p, u, 5.55, 1.25, 1.7, "K_Stone", L)
-        p.box(u - .5, u + .5, 9.3, 11.1, 0, .04, "K_Paint", W_, "dlrubf")
-        arch_window(p, u, 9.55, 1.0, 1.05, "K_Stone", L, "green" if rng.random() < .8 else "dark")
-        if i:
-            x = i * W / n
-            p.box(x - .16, x + .16, 4.8, H, 0, .12, "K_Stone", L, "db")
-        if rng.random() < .35:
-            ac(p, u, 8.55 if rng.random() < .5 else 4.95, .12)
-    for v, h, d in ((8.75, .22, .3), (8.97, .1, .4), (H - .25, .25, .35), (H, .16, .55)):
-        p.box(-.02, W + .02, v, v + h, 0, d, "K_Stone", L, "b")
-    k = 0
-    while k * .8 < W:                                      # dentils
-        p.box(k * .8 + .2, k * .8 + .5, H - .5, H - .25, 0, .26, "K_Stone", L, "ub")
-        k += 1
-    c0 = W / n * (n // 2)                                  # wooden balcony in the middle
-    p.box(c0 - 2.6, c0 + 2.6, 5.05, 5.2, 0, 1.15, "K_Paint", WOOD)
-    for x in range(14):
-        p.box(c0 - 2.55 + x * .388, c0 - 2.51 + x * .388, 5.2, 6.05, 1.06, 1.1, "K_Paint", GRN, "du")
-    p.box(c0 - 2.6, c0 + 2.6, 6.05, 6.13, 1.02, 1.14, "K_Paint", GRN)
-    roof(p, rng, W, H + .16, 9, S)
-    return p.done()
-
-
 def b_flats(name, side, seed, W=10, floors=5, col=None):
     """Concrete flats: balconies, grilles, washing, air conditioners, monsoon stains."""
     p, rng = Piece(f"B_{name}_{side}"), random.Random(seed)
     p.xf = frame(side, 0, W)
-    col = lin(col or rng.choice((0xC9C2AE, 0xA9BDBE, 0xD3B79A, 0xBFC4A6)))
+    col = lin(col or rng.choice((0xD9CBA6, 0xE4DCC4, 0xD3B79A, 0xCFC8B8)))
     wall = ("K_Wall", col)
     H = 4.7 + floors * 3.05
     shopfront(p, rng, W, 4.3, wall)
@@ -657,137 +648,142 @@ def b_flats(name, side, seed, W=10, floors=5, col=None):
     return p.done()
 
 
-def b_plaza(name, side, seed, W=20, floors=4, board="dash"):
-    """Sixties commercial plaza: fins, ribbon windows, a hoarding on the roof."""
+def b_block(name, side, seed, W=20, lead=(), board=True):
+    """The long cream flat blocks of FB Area: shops below, brown balcony bands, iron window cages, a name on the roof."""
     p, rng = Piece(f"B_{name}_{side}"), random.Random(seed)
     p.xf = frame(side, 0, W)
-    col = lin(rng.choice((0xD9D3C2, 0xBFC9CC)))
-    wall, H = ("K_Wall", col), 4.7 + floors * 3.2
-    shopfront(p, rng, W, 4.3, wall)
+    col = lin(rng.choice((0xDDD0AE, 0xD6C39A, 0xE4DCC4)))
+    wall = ("K_Wall", col)
+    band, pier, iron = lin(rng.choice((0xA9714F, 0x9C7B5C, 0xB98568))), lin(0xE9E4D6), lin(0x4A4642)
+    floors, n = 4, 6
+    H, bw = 4.5 + floors * 3.0, W / n
+    shopfront(p, rng, W, 4.3, wall, lead)
     body(p, W, H, 9, wall, 1)
+    p.quad((0, 4.3, 0), (W, 4.3, 0), (W, H, 0), (0, H, 0), *wall, n=(0, 0, 1))
     for f in range(floors):
-        v = 4.7 + f * 3.2
-        p.quad((0, v, 0), (W, v, 0), (W, v + 1.0, 0), (0, v + 1.0, 0), *wall, n=(0, 0, 1))
-        for i in range(10):
-            u = i * W / 10
-            p.quad((u, v + 1, -.2), (u + W / 10, v + 1, -.2), (u + W / 10, v + 2.7, -.2), (u, v + 2.7, -.2), "K_Atlas", W_, (0, 0, 1), "glass" if rng.random() < .75 else "window")
-            if rng.random() < .3:
-                ac(p, u + W / 20, v + .35, .02)
-        p.quad((0, v + 1, 0), (W, v + 1, 0), (W, v + 1, -.2), (0, v + 1, -.2), *wall, n=(0, 1, 0))
-        p.quad((0, v + 2.7, 0), (W, v + 2.7, 0), (W, v + 2.7, -.2), (0, v + 2.7, -.2), *wall, n=(0, -1, 0))
-        p.quad((0, v + 2.7, 0), (W, v + 2.7, 0), (W, v + 3.2, 0), (0, v + 3.2, 0), *wall, n=(0, 0, 1))
-    acc = lin(rng.choice((0x2A7C86, 0xA5452E, 0x7B8B3E)))
-    for i in range(11):
-        u = min(W - .12, i * W / 10)
-        p.box(u - .12, u + .12, 4.7, H, 0, .5, "K_Wall", acc if i % 2 else col, "db")
-    for s in range(2):                                     # office boards between the floors
-        k, u = SIGNS[(s + 14) % 30], 1.4 + s * W / 2
-        p.box(u, u + 7, 7.75, 9.25, .5, .62, "K_Paint", DARK, "b", {"f": f"sign{k}"}) if side == "X" else p.quad((u, 7.75, .56), (u + 6, 7.75, .56), (u + 6, 9.25, .56), (u, 9.25, .56), "K_Atlas", W_, (0, 0, 1), f"sign{k}")
+        v = 4.5 + f * 3.0
+        p.box(0, W, v - .1, v + .06, 0, .22, "K_Wall", pier, "b")
+        for i in range(n):
+            u = i * bw
+            a, b = u + .35, u + bw - .35
+            p.quad((a, v + .9, .02), (b, v + .9, .02), (b, v + 2.45, .02), (a, v + 2.45, .02), "K_Atlas", W_, (0, 0, 1), rng.choice(("window", "window", "dark", "green")))
+            if i % 2 == 0:                                 # balcony with a solid brown front
+                p.box(a - .1, b + .1, v + .06, v + 1.0, 0, .6, "K_Wall", band, "b")
+                if rng.random() < .55:
+                    laundry(p, rng, a, b, v + 2.35 if rng.random() < .25 else v + 1.7, .55)
+            else:                                          # window cage
+                x = a
+                while x <= b:
+                    p.box(x, x + .03, v + .85, v + 2.5, .3, .33, "K_Paint", iron, "dub")
+                    x += .24
+                for y in (v + .85, v + 2.47):
+                    p.box(a - .02, b + .05, y, y + .05, 0, .34, "K_Paint", iron, "b")
+                if rng.random() < .45:
+                    ac(p, (a + b) / 2, v + .18, 0)
+    for i in range(n + 1):
+        x = min(W - .14, max(.14, i * bw))
+        p.box(x - .14, x + .14, 4.5, H, 0, .32, "K_Wall", pier, "db")
+    if board:
+        c = W / 2
+        p.box(c - 3.2, c + 3.2, H + .75, H + 2.3, -.3, -.15, "K_Wall", iron)
+        p.quad((c - 3.05, H + .85, -.14), (c + 3.05, H + .85, -.14), (c + 3.05, H + 2.2, -.14), (c - 3.05, H + 2.2, -.14), "K_Atlas", W_, (0, 0, 1), "saghir")
+        p.light[len(p.f) - 1] = .95
     roof(p, rng, W, H, 9, wall)
-    # hoarding angled towards the player
-    a0, a1 = ((2.5, -4.2), (11.5, -.4)) if side == "R" else ((W - 11.5, -.4), (W - 2.5, -4.2))
-    y0, y1 = H + 1.6, H + 6.1
-    p.quad((a0[0], y0, a0[1]), (a1[0], y0, a1[1]), (a1[0], y1, a1[1]), (a0[0], y1, a0[1]), "K_Atlas", W_, (0, 0, 1), board)
-    p.quad((a0[0], y0, a0[1] - .1), (a1[0], y0, a1[1] - .1), (a1[0], y1, a1[1] - .1), (a0[0], y1, a0[1] - .1), "K_Paint", RUST, (0, 0, -1))
-    for t in (.1, .37, .63, .9):
-        x, d = a0[0] + (a1[0] - a0[0]) * t, a0[1] + (a1[1] - a0[1]) * t - .2
-        p.tube((x, H, d), (x, y1, d), .07, col=RUST, seg=4)
-        p.tube((x, H, d - 1.6), (x, y0 + 2.5, d), .05, col=RUST, seg=4)
     return p.done()
 
 
-def empress(side="L"):
-    """Empress Market: long buff wings with pointed arches and the clock tower, set back behind the pavement."""
-    W = 40.0
-    p = Piece("Empress_" + side)
+def b_tower(name, side, seed, W=20):
+    """Shops with one floor over them, and a tall apartment tower set back behind."""
+    p, rng = Piece(f"B_{name}_{side}"), random.Random(seed)
     p.xf = frame(side, 0, W)
-    c, l, r_ = lin(0xD2A867), lin(0xE0BC7E), lin(0x9C5A3E)
-    S, Lt = ("K_Stone", c), ("K_Stone", l)
+    low = ("K_Wall", lin(0xD8CCAA))
+    col = lin(rng.choice((0xE6D3A6, 0xECEAE2, 0xDFC9A8)))
+    wall, trim = ("K_Wall", col), lin(rng.choice((0xC78A6C, 0xB97A5E, 0x9FA7AC)))
+    shopfront(p, rng, W, 4.3, low)
+    body(p, W, 7.4, 9, low, 1)
+    p.quad((0, 4.3, 0), (W, 4.3, 0), (W, 7.4, 0), (0, 7.4, 0), *low, n=(0, 0, 1))
+    for i in range(7):
+        u = (i + .5) * W / 7
+        p.quad((u - .8, 5.2, .02), (u + .8, 5.2, .02), (u + .8, 6.7, .02), (u - .8, 6.7, .02), "K_Atlas", W_, (0, 0, 1), rng.choice(("window", "glass", "dark")))
+    roof(p, rng, W, 7.4, 9, low)
+    floors, a, b, d0, d1 = 11, 2.5, W - 2.5, -9.0, -2.4
+    H = 7.4 + floors * 3.0
+    p.box(a, b, 7.4, H, d0, d1, *wall, skip="db")
+    for x in (a + (b - a) * .33, a + (b - a) * .67):
+        p.box(x - .5, x + .5, 7.4, H + 1.2, d1, d1 + .25, "K_Wall", trim, "db")
+    for f in range(floors):
+        v = 7.9 + f * 3.0
+        for k in (.08, .22, .46, .78, .92):
+            x = a + (b - a) * k
+            p.quad((x - .55, v + .5, d1 + .02), (x + .55, v + .5, d1 + .02), (x + .55, v + 1.9, d1 + .02), (x - .55, v + 1.9, d1 + .02), "K_Atlas", W_, (0, 0, 1), "dark" if rng.random() < .3 else "window")
+        for x, nx in ((a - .02, -1), (b + .02, 1)):
+            for z in (d0 + 1.5, d0 + 4.8):
+                q = ((x, v + .5, z - .6), (x, v + .5, z + .6), (x, v + 1.9, z + .6), (x, v + 1.9, z - .6))
+                p.quad(*(q if nx < 0 else (q[1], q[0], q[3], q[2])), "K_Atlas", W_, (nx, 0, 0), "window")
+        p.box(a - .06, b + .06, v + 2.5, v + 2.62, d1, d1 + .12, "K_Wall", trim, "b")
+    if seed % 2:                                           # one still being painted: green net up the side
+        p.quad((b - 3.2, 9, d1 + .45), (b - .2, 9, d1 + .45), (b - .2, H, d1 + .45), (b - 3.2, H, d1 + .45), "K_Paint", lin(0x2F7A55), (0, 0, 1))
+        for y in range(9, int(H), 3):
+            p.box(b - 3.3, b - .1, y, y + .06, d1, d1 + .5, "K_Paint", STEEL, "b")
+    p.box(a + 2, a + 5, H, H + 2.2, d0 + 1.5, d0 + 4.5, "K_Wall", trim, "d")
+    return p.done()
 
-    def gothic(u, v, w, h, d, cell="green", tall=1.0):
-        n, r, uv = 5, w / 2, CELLS[cell]
-        side_ = [(r * (1 - (k / n) ** 1.7), h + tall * w * .85 * math.sin(k / n * math.pi / 2)) for k in range(n + 1)]
-        out = [(-r, 0), (r, 0)] + side_[:-1] + [(0, side_[-1][1])] + [(-x, y) for x, y in side_[-2::-1]]
-        top_ = side_[-1][1]
-        U = lambda x, y: ((uv[0] + 4 + (uv[2] - 8) * (x + r) / w) / 2048, 1 - (uv[1] + uv[3] - 4 - (uv[3] - 8) * y / top_) / 2048)
-        p.poly([(u + x, v + y, d + .02) for x, y in out], "K_Atlas", W_, (0, 0, 1), [U(*q) for q in out])
-        arc = [(r, 0)] + side_[:-1] + [(0, side_[-1][1])] + [(-x, y) for x, y in side_[-2::-1]] + [(-r, 0)]
-        for a, b in zip(arc, arc[1:]):
-            o = lambda q: (q[0] * (1 + .3 / w), q[1] + .22 * max(0, (q[1] - h)) / (tall * w * .85) + (0 if q[1] <= h else .05))
-            A, B, C, D_ = a, o(a), o(b), b
-            p.poly([(u + q[0], v + q[1], d + .2) for q in (A, B, C, D_)], *Lt, n=(0, 0, 1))
-            m = ((a[0] + b[0]) / 2, max(0, (a[1] + b[1]) / 2 - h))
-            p.poly([(u + a[0], v + a[1], d + .02), (u + b[0], v + b[1], d + .02), (u + b[0], v + b[1], d + .2), (u + a[0], v + a[1], d + .2)], *Lt, n=(-m[0], -m[1] - .01, 0))
-            p.poly([(u + B[0], v + B[1], d), (u + C[0], v + C[1], d), (u + C[0], v + C[1], d + .2), (u + B[0], v + B[1], d + .2)], *Lt, n=(m[0], m[1] + .01, 0))
 
-    def corbels(u0, u1, v, d, step=.62):
-        x = u0 + .15
-        while x < u1 - .2:
-            p.box(x, x + .3, v - .4, v, d, d + .3, *Lt, skip="ub")
-            x += step
-        p.box(u0 - .1, u1 + .1, v, v + .3, d - .2, d + .42, *Lt)
+def bazaar(p, rng):
+    """The ground floor of Meena Bazaar: the red stairs, boards piled one over another, clothes out on racks."""
+    c = 20.0
+    p.box(c - 3.4, c + 3.4, 0, 4.4, -.05, .55, "K_Wall", lin(0xB9AD93), "b")
+    p.quad((c - 2.0, .1, .56), (c + 2.0, .1, .56), (c + 2.0, 3.0, .56), (c - 2.0, 3.0, .56), "K_Paint", lin(0x1A1512), (0, 0, 1))
+    for i in range(9):                                     # red stairs going up into the dark
+        y = .1 + i * .2
+        p.box(c - 1.6 + i * .04, c + 1.6 - i * .04, y, y + .1, .57, .6 + (8 - i) * .1, "K_Paint", lin(0x8E1F1C), "b")
+    for x in (c - 2.1, c + 2.0):
+        p.box(x, x + .14, 0, 3.1, .55, .9, "K_Wall", lin(0xC0666A), "d")
+    p.quad((c - 3.3, 3.05, .58), (c + 3.3, 3.05, .58), (c + 3.3, 3.95, .58), (c - 3.3, 3.95, .58), "K_Atlas", W_, (0, 0, 1), "meena")
+    p.light[len(p.f) - 1] = .95
+    for x, y, cell in ((12.6, 3.35, "sarah"), (12.6, 4.4, "dua"), (15.7, 3.4, "apsara"), (24.4, 3.35, "maryam"), (24.4, 4.4, "sarah"), (28.0, 3.4, "dua"), (17.2, 4.45, "apsara"), (20.6, 4.5, "maryam")):
+        d = .72 + rng.random() * .12
+        p.box(x - .04, x + 2.74, y - .04, y + .92, d - .1, d - .02, "K_Paint", DARK, "b")
+        p.quad((x, y, d), (x + 2.7, y, d), (x + 2.7, y + .88, d), (x, y + .88, d), "K_Atlas", W_, (0, 0, 1), cell)
+        p.light[len(p.f) - 1] = .93
+    for u0 in (4.0, 13.5, 24.0, 32.0):                     # racks of clothes on the pavement
+        p.tube((u0, 0, 1.6), (u0, 1.75, 1.6), .03, col=STEEL, seg=5)
+        p.tube((u0 + 2.6, 0, 1.6), (u0 + 2.6, 1.75, 1.6), .03, col=STEEL, seg=5)
+        p.tube((u0, 1.75, 1.6), (u0 + 2.6, 1.75, 1.6), .025, col=STEEL, seg=5)
+        u = u0 + .1
+        while u < u0 + 2.4:
+            q, h = lin(rng.choice(FABRIC)), rng.uniform(.85, 1.25)
+            for n in (1, -1):
+                p.quad((u, 1.7 - h, 1.6 + .02 * n), (u + .22, 1.7 - h, 1.6 + .02 * n), (u + .2, 1.7, 1.6 + .02 * n), (u + .02, 1.7, 1.6 + .02 * n), "K_Paint", q, (0, 0, n))
+            u += .25
+    for k in range(9):                                     # the tangle of wire over the boards
+        u = k * 4.4
+        p.wire((u, 5.2 + rng.uniform(-.4, .4), .9), (u + 5.0, 5.0 + rng.uniform(-.5, .5), .9), .35, .014, n=6)
 
-    B = -2.6                                               # wing wall, back from the shop line
-    p.quad((0, PAVE, 0), (W, PAVE, 0), (W, PAVE, B), (0, PAVE, B), "K_Paver", (.86, .82, .74), (0, 1, 0))
-    for u0, u1 in ((0, 16.2), (23.8, 40)):
-        p.quad((u0, 0, B), (u1, 0, B), (u1, 6.2, B), (u0, 6.2, B), *S, n=(0, 0, 1))
-        p.box(u0, u1, 0, .9, B, B + .22, *S, skip="db")
-        corbels(u0, u1, 5.9, B)
-        p.poly([(u0, 6.2, B + .5), (u1, 6.2, B + .5), (u1, 9.0, B - 4), (u0, 9.0, B - 4)], "K_Paint", r_, (0, 1, .6))
-        k = u0
-        while k < u1:                                      # roof seams
-            p.poly([(k, 6.24, B + .5), (k + .07, 6.24, B + .5), (k + .07, 9.04, B - 4), (k, 9.04, B - 4)], "K_Paint", tuple(q * .7 for q in r_), (0, 1, .6))
-            k += .8
-    for u in (7.5, 10.2, 12.9, 27.1, 29.8, 32.5):
-        gothic(u, 1.15, 1.3, 1.9, B)
-        p.box(u + 1.2, u + 1.5, .9, 5.5, B, B + .28, *Lt, skip="db")
-    for u0 in (.3, 34.0):                                  # end pavilions
-        u1, d = u0 + 5.7, B + 1.0
-        p.box(u0, u1, 0, 8.2, B - 4, d, *S, skip="db")
-        for q in (-1.75, 0, 1.75):
-            gothic((u0 + u1) / 2 + q, 1.1, 1.25, 2.3 + (.7 if q == 0 else 0), d)
-        corbels(u0, u1, 7.9, d)
-        m = ((u0 + u1) / 2, 11.6, B - 1.5)
-        a = [(u0 - .4, 8.2, d + .4), (u1 + .4, 8.2, d + .4), (u1 + .4, 8.2, B - 4), (u0 - .4, 8.2, B - 4)]
-        t = [(m[0] - 1.1, m[1], m[2] + .5), (m[0] + 1.1, m[1], m[2] + .5), (m[0] + 1.1, m[1], m[2] - .5), (m[0] - 1.1, m[1], m[2] - .5)]
-        p.loft([a, t], "K_Paint", r_, smooth=False)
-        p.poly(t, "K_Paint", r_, (0, 1, 0))
-    # tower
-    u0, u1, d0, d1 = 16.2, 23.8, -8.6, -1.0
-    c0 = (u0 + u1) / 2
-    p.box(u0, u1, 0, 17.6, d0, d1, *S, skip="du")
-    for x in (u0, u1):                                     # clasping buttresses
-        p.box(x - .55, x + .55, 0, 9.5, d1 - .8, d1 + .55, *S, skip="d")
-        p.box(x - .35, x + .35, 9.5, 17.2, d1 - .5, d1 + .3, *Lt)
-    gothic(c0, 0, 3.0, 3.1, d1 + .02, "dark")
-    p.box(u0, u1, 7.2, 7.5, d1, d1 + .35, *Lt)
-    p.box(c0 - 2.6, c0 + 2.6, 9.1, 9.35, d1, d1 + 1.0, *Lt)  # tower balcony
-    for k in range(14):
-        p.box(c0 - 2.5 + k * .38, c0 - 2.45 + k * .38, 9.35, 10.1, d1 + .88, d1 + .93, "K_Paint", GRN)
-    p.box(c0 - 2.6, c0 + 2.6, 10.1, 10.18, d1 + .85, d1 + .98, "K_Paint", GRN)
-    for q in (-1.6, 0, 1.6):
-        gothic(c0 + q, 9.4, 1.1, 1.9, d1 + .02, "dark")
-    corbels(u0, u1, 13.0, d1)
-    for zf, n in ((d1 + .03, 1),):
-        p.quad((c0 - 1.25, 14.0, zf), (c0 + 1.25, 14.0, zf), (c0 + 1.25, 16.5, zf), (c0 - 1.25, 16.5, zf), "K_Atlas", W_, (0, 0, 1), "clock")
-    p.quad((u0 - .02, 14.0, d1 - 2.5), (u0 - .02, 14.0, d1 - 5), (u0 - .02, 16.5, d1 - 5), (u0 - .02, 16.5, d1 - 2.5), "K_Atlas", W_, (-1, 0, 0), "clock")
-    p.quad((u1 + .02, 14.0, d1 - 5), (u1 + .02, 14.0, d1 - 2.5), (u1 + .02, 16.5, d1 - 2.5), (u1 + .02, 16.5, d1 - 5), "K_Atlas", W_, (1, 0, 0), "clock")
-    corbels(u0, u1, 17.4, d1, .5)
-    for x, n in ((u0, -1), (u1, 1)):
-        for k in range(12):
-            z = d1 - .4 - k * .62
-            p.box(x, x + n * .3, 17.0, 17.4, z - .3, z, *Lt)
-        p.box(x, x + n * .42, 17.4, 17.7, d0, d1 + .42, *Lt)
-    e = .15
-    zc = (d0 + d1) / 2
-    sq = lambda h, y: [(c0 - h, y, zc + h), (c0 + h, y, zc + h), (c0 + h, y, zc - h), (c0 - h, y, zc - h)]
-    p.loft([sq(3.9, 17.7), sq(3.1, 20.0), sq(1.25, 26.2)], "K_Paint", lin(0x8A4B34), smooth=False)
-    p.box(c0 - 1.4, c0 + 1.4, 26.2, 26.5, zc - 1.4, zc + 1.4, "K_Paint", lin(0x6E3A29))
-    p.tube((c0, 26.5, zc), (c0, 30.0, zc), .06, col=DARK, seg=5)
-    p.quad((c0 + .06, 28.7, zc), (c0 + 1.9, 28.7, zc), (c0 + 1.9, 29.8, zc), (c0 + .06, 29.8, zc), "K_Atlas", W_, (0, 0, 1), "flag", (0, .32, 1, 1))
-    p.quad((c0 + 1.9, 28.7, zc - .01), (c0 + .06, 28.7, zc - .01), (c0 + .06, 29.8, zc - .01), (c0 + 1.9, 29.8, zc - .01), "K_Atlas", W_, (0, 0, -1), "flag", (0, .32, 1, 1))
-    for q in (-1, 1):                                      # dormers
-        p.poly([(c0 + q * 1.4 - .5, 18.6, zc + 3.55), (c0 + q * 1.4 + .5, 18.6, zc + 3.55), (c0 + q * 1.4, 20.4, zc + 3.4)], "K_Atlas", W_, (0, 0, 1), [(.65, .24), (.7, .24), (.68, .2)])
+
+def meena(side="L"):
+    """Meena Bazaar at Karimabad: shops, the big name, and rows of round concrete bays above."""
+    W = 40.0
+    p, rng = Piece("Meena_" + side), random.Random(71)
+    p.xf = frame(side, 0, W)
+    col, dark = lin(0xD9CCAC), lin(0x3A3630)
+    wall = ("K_Wall", col)
+    shopfront(p, rng, W, 4.3, wall, blades=False)
+    bazaar(p, rng)
+    body(p, W, 18, 9, wall, 1)
+    p.quad((0, 4.3, 0), (W, 4.3, 0), (W, 18, 0), (0, 18, 0), "K_Wall", dark, (0, 0, 1))
+    p.box(0, W, 4.4, 6.9, 0, .62, *wall, skip="b")
+    p.quad((W / 2 - 8, 4.55, .64), (W / 2 + 8, 4.55, .64), (W / 2 + 8, 6.8, .64), (W / 2 - 8, 6.8, .64), "K_Atlas", W_, (0, 0, 1), "meena")
+    p.light[len(p.f) - 1] = .95
+    n = 14
+    for i in range(n):
+        u = (i + .5) * W / n
+        for f in range(4):
+            v = 6.9 + f * 2.75
+            p.loft([ring(u, v, 0, 1.12, 14), ring(u, v + 2.05, 0, 1.12, 14)], "K_Wall", lin(0x5E8FB8) if i < 4 else col, close=True)
+            p.loft([ring(u, v + 2.05, 0, .7, 10), ring(u, v + 2.85, 0, .7, 10)], "K_Wall", dark)
+    p.box(0, W, 17.9, 18.3, -.2, 1.25, *wall, skip="b")
+    roof(p, rng, W, 18.3, 9, wall)
     return p.done()
 
 
@@ -824,7 +820,7 @@ def poles():
                 p.wire((s * 4.95 + rng.uniform(-.1, .1), 6.4 + k * .16, z), (s * 4.95 + rng.uniform(-.1, .1), 6.4 + k * .16, z + 20), rng.uniform(.5, 1.0), .016, n=6)
         for z in (4, 24):
             for k in range(5):
-                p.wire((s * 4.95, 6.6 + .2 * k, z), (s * (FAC - .1), rng.uniform(5.0, 9.5), z + rng.uniform(-6, 9)), .3, .012, n=4)
+                p.wire((s * 4.95, 6.6 + .2 * k, z), ((-(FAC - .1) if s < 0 else FAC_R - .1), rng.uniform(5.0, 9.5), z + rng.uniform(-6, 9)), .3, .012, n=4)
     for z in (4, 24):                                      # across the road
         for k in range(3):
             p.wire((-4.95, 7.2 + .35 * k, z), (4.95, 7.4 + .3 * k, z + rng.uniform(-5, 5)), .45, .014, n=6)
@@ -835,7 +831,7 @@ def bunting():
     """Green and white flags across the street, as on 14 August."""
     p, rng = Piece("Bunting", ao=False), random.Random(9)
     for z, y in ((9, 7.6), (15, 8.1), (21, 7.5), (30, 8.0)):
-        a, b = Vector((-FAC, y, z)), Vector((FAC, y + .3, z + 1.5))
+        a, b = Vector((-FAC, y, z)), Vector((FAC_R, y + .3, z + 1.5))
         p.wire(a, b, .8, .01, col=lin(0xDDDDDD), n=8)
         for i in range(1, 30):
             t = i / 30
@@ -858,22 +854,23 @@ def gantry():
 
 
 def footbridge():
-    """Pedestrian overhead bridge with an advert along its side."""
+    """The Water Pump flyover crossing overhead on two round piers."""
     p = Piece("Footbridge")
-    c = lin(0xB9B4A6)
-    p.box(-FAC, FAC, 5.6, 5.95, 0, 2.4, "K_Wall", c)
-    for z in (0, 2.36):
-        for y in (6.5, 7.0):
-            p.box(-FAC, FAC, y, y + .06, z, z + .05, "K_Paint", BLUE)
-        for i in range(24):
-            x = -FAC + i * .747
-            p.box(x, x + .05, 5.95, 7.0, z, z + .05, "K_Paint", BLUE)
-    for s in (-1, 1):
-        p.box(s * 4.75, s * 5.35, 0, 5.6, .7, 1.7, "K_Wall", c, "d")
-    for x, cell in ((-6.0, "chai"), (-1.0, "flag"), (3.6, "chai")):
-        w = 2.4 if cell == "chai" else 3.4
-        p.box(x, x + w, 5.75, 7.35, -.08, -.02, "K_Paint", DARK, cells={"b": cell})
-    p.quad((-1, 0, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0), "K_Paint") if False else None
+    c, dk = lin(0xBDB7A8), lin(0x77736A)
+    p.box(-FAC, FAC_R, 5.9, 7.0, 0, 7.0, "K_Wall", c)
+    p.box(-FAC, FAC_R, 5.6, 5.9, .8, 6.2, "K_Wall", dk, "u")
+    for z0, z1 in ((0, .3), (6.7, 7.0)):
+        p.box(-FAC, FAC_R, 7.0, 7.75, z0, z1, "K_Wall", c, "d")
+        x = -FAC + .4
+        while x < FAC_R:
+            p.box(x, x + .08, 7.75, 8.1, z0 + .1, z0 + .18, "K_Paint", STEEL, "d")
+            x += 1.2
+        p.box(-FAC, FAC_R, 8.1, 8.18, z0 + .08, z0 + .2, "K_Paint", STEEL)
+    p.quad((-4.6, 6.1, -.02), (4.6, 6.1, -.02), (4.6, 6.85, -.02), (-4.6, 6.85, -.02), "K_Atlas", W_, (0, 0, -1), "flyover")
+    p.light[len(p.f) - 1] = .95
+    for x in (-5.6, 5.4, 15.6):
+        p.tube((x, 0, 3.5), (x, 5.6, 3.5), .5, "K_Wall", c, seg=12)
+        p.box(x - .9, x + .9, 5.0, 5.6, 2.6, 4.4, "K_Wall", c, "u")
     return p.done()
 
 
@@ -881,7 +878,7 @@ def dhaba(side):
     """Tea stall: counter, big kettles, wooden benches, charpai."""
     p = Piece("Dhaba_" + side)
     s = 1 if side == "R" else -1
-    p.xf = lambda q: (s * q[0], q[1] + PAVE, q[2])
+    p.xf = lambda q: (s * q[0] + (SHIFT if s > 0 else 0), q[1] + PAVE, q[2])
     x0, x1 = 5.75, 6.75
     p.box(x0, x1, 0, .92, 0, 2.6, "K_Paint", lin(0xA8432B))
     p.box(x0 - .06, x1 + .06, .92, .98, -.06, 2.66, "K_Paint", STEEL)
@@ -1434,21 +1431,21 @@ def export(objs, fname):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-city = [street("A"), street("B"), poles(), bunting(), gantry(), footbridge(), empress("L")]
+city = [street("A"), street("B"), poles(), bunting(), gantry(), footbridge(), meena("L")]
 for s in "LR":
     k = 0 if s == "L" else 50
-    city += [b_colonial("Colonial", s, 3 + k), b_plaza("Plaza", s, 11 + k, board="dash" if s == "L" else "chai"), b_flats("FlatsA", s, 21 + k), b_flats("FlatsB", s, 32 + k, floors=4, col=0xD9B49A if s == "L" else 0x9FBFC4),
+    city += [b_block("Block", s, 3 + k, lead=(1, 2) if s == "R" else (2, 1)), b_tower("Tower", s, 11 + k), b_flats("FlatsA", s, 21 + k), b_flats("FlatsB", s, 32 + k, floors=4, col=0xD9B49A if s == "L" else 0xDCCFAE),
              b_flats("FlatsC", s, 43 + k, W=20, floors=5, col=0xCFC6A8 if s == "L" else 0xC8A98B), dhaba(s)]
     q = 1 if s == "R" else -1
 
     def stall(p, q=q):
-        thela_into(p, q * 5.7, 0, 5 + q, True, PAVE)
+        thela_into(p, q * 5.7 + (SHIFT if q > 0 else 0), 0, 5 + q, True, PAVE)
     city.append(simple("Stall_" + s, stall))
 
     def bikes(p, q=q):
         for i, c in enumerate((0xA81C1C, 0x1C1C20, 0x1E4FA0)):
             z0, f0 = i * .85, lambda v: v
-            p.xf = lambda v, i=i: (q * (5.35 + v[2] * .82 * -1 * .9), v[1] + PAVE, i * .85 + v[0] + v[2] * .35)
+            p.xf = lambda v, i=i: (q * (5.35 + v[2] * .82 * -1 * .9) + (SHIFT if q > 0 else 0), v[1] + PAVE, i * .85 + v[0] + v[2] * .35)
             bike_into(p, c, 8)
         p.xf = lambda v: v
     city.append(simple("Bikes_" + s, bikes))
@@ -1502,8 +1499,8 @@ if PREVIEW:
         sc.render.filepath = f"{PREVIEW}_{i}.png"
         bpy.ops.render.render(write_still=True)
     o = (0, 0, 0)
-    shot(0, {"Street_A": o, "Poles": o, "Empress_L": o, "B_Colonial_R": o, "B_Plaza_R": (0, 0, 20), "Stall_R": (0, 0, 8), "Bikes_R": (0, 0, 14), "Dhaba_R": (0, 0, 24), "Bunting": o}, (0, 3.2, -6), (0, 5, 14), 24)
-    shot(1, {"Street_B": o, "Poles": o, "B_FlatsA_L": o, "B_FlatsB_L": (0, 0, 10), "B_Plaza_L": (0, 0, 20), "B_FlatsC_R": o, "B_Colonial_R": (0, 0, 20), "Footbridge": (0, 0, 28), "Gantry": (0, 0, 12), "Stall_L": (0, 0, 6), "Bikes_L": (0, 0, 14)}, (0, 3.2, -6), (0, 5, 14), 24)
+    shot(0, {"Street_A": o, "Poles": o, "Meena_L": o, "B_Block_R": o, "B_Tower_R": (0, 0, 20), "Stall_R": (0, 0, 8), "Bikes_R": (0, 0, 14), "Dhaba_R": (0, 0, 24), "Bunting": o}, (0, 3.2, -6), (0, 5, 14), 24)
+    shot(1, {"Street_B": o, "Poles": o, "B_FlatsA_L": o, "B_FlatsB_L": (0, 0, 10), "B_Tower_L": (0, 0, 20), "B_FlatsC_R": o, "B_Block_R": (0, 0, 20), "Footbridge": (0, 0, 28), "Gantry": (0, 0, 12), "Stall_L": (0, 0, 6), "Bikes_L": (0, 0, 14)}, (0, 3.2, -6), (0, 5, 14), 24)
     shot(2, {"RickshawBlue": (-2, 0, 0), "RickshawGreen": o, "Motorbike": (2, 0, 0), "DeliveryBike": (3.2, 0, 0)}, (2.6, 1.8, 5.2), (.4, .8, 0), 35)
     shot(3, {"RickshawBlue": (-2, 0, 0), "Minibus": (1, 0, 3), "Motorbike": (3, 0, -1)}, (-1.2, 2.2, -6.5), (0, 1, 0), 30)
     shot(4, {"FruitCart": (-3.6, 0, 0), "Barrier": (-1.2, 0, 0), "Scaffold": (1.4, 0, 0), "WaterCans": (3.9, 0, -.5), "Crates": (6.2, 0, 0)}, (1, 2.4, -7), (1, .9, 0), 32)

@@ -24,10 +24,10 @@ namespace NeonDash.EditorTools
             c.AddLayer(new AnimatorControllerLayer { name = "Gesture", stateMachine = sm, avatarMask = mask, defaultWeight = 0f });
         }
 
-        /// <summary>Jaw and lids have bones. Brows and the corners of the mouth do not, so they get shapes, on copies of the imported meshes.</summary>
+        /// <summary>Jaw and lids have bones. Brows and the corners of the mouth do not, so they get shapes, on a copy of the imported mesh. Two marks in his skeleton say where they are.</summary>
         static void Face(GameObject hero)
         {
-            var skins = hero.GetComponentsInChildren<SkinnedMeshRenderer>(true); var brows = skins.First(r => r.name == "Hero_Brows"); var body = skins.First(r => r.name == "Hero_Body");
+            var skins = hero.GetComponentsInChildren<SkinnedMeshRenderer>(true); var body = skins.First(r => r.name == "Hero_Body");
             // worked out in the room, where up is up and he looks along +Z, then taken back into each mesh's own directions
             Mesh Shaped(SkinnedMeshRenderer r, params (string name, Func<Vector3, Vector3> move)[] shapes)
             {
@@ -35,26 +35,16 @@ namespace NeonDash.EditorTools
                 foreach (var (name, move) in shapes) { var d = at.Select(v => back.MultiplyVector(move(to.MultiplyPoint3x4(v)))).ToArray(); if (d.All(v => v.sqrMagnitude < 1e-12f)) throw new Exception($"the shape {name} moves nothing"); m.AddBlendShapeFrame(name, 100f, d, null, null); }
                 var b = r.localBounds; r.sharedMesh = Store(m, "Hero_" + r.name.Substring(5) + "_Face"); r.localBounds = b; return m;
             }
-            float cx = brows.transform.TransformPoint(brows.sharedMesh.bounds.center).x; float Side(Vector3 v) => Mathf.Clamp((v.x - cx) / 0.045f, -1f, 1f);
-            Shaped(brows, ("Up", v => Vector3.up * 0.006f), ("Worried", v => Vector3.up * (0.004f - 0.007f * Mathf.Abs(Side(v)))), ("Strained", v => Vector3.up * (-0.005f + 0.004f * Mathf.Abs(Side(v)))));
-            var jaw = hero.GetComponentsInChildren<Transform>(true).First(t => t.name.EndsWith("Jaw")); Vector3 mouth = Mouth(body, cx, out string log); Debug.Log("mouth " + log);
-            Shaped(body, ("Smile", v =>
+            Vector3 Mark(string n) => hero.GetComponentsInChildren<Transform>(true).First(t => t.name == n).position; Vector3 mouth = Mark("MarkMouth"), brow = Mark("MarkBrow"); float cx = brow.x;
+            float Side(Vector3 v) => Mathf.Clamp01(Mathf.Abs(v.x - cx) / 0.05f);
+            // the skin of the brows, fading out to the lids, the temples and the hair
+            float Brow(Vector3 v) { float y = (v.y - brow.y) / (v.y > brow.y ? 0.022f : 0.009f); return Mathf.Exp(-y * y) * Mathf.Clamp01((0.075f - Mathf.Abs(v.x - cx)) / 0.02f) * Mathf.Clamp01(1f - Mathf.Abs(brow.z - v.z) / 0.06f); }
+            Shaped(body, ("Up", v => Vector3.up * (0.005f * Brow(v))), ("Worried", v => Vector3.up * ((0.004f - 0.007f * Side(v)) * Brow(v))), ("Strained", v => Vector3.up * ((-0.004f + 0.003f * Side(v)) * Brow(v))), ("Smile", v =>
             {
-                var d = v - mouth; float x = Mathf.Abs(d.x), corner = Mathf.Exp(-((x - 0.024f) * (x - 0.024f) + d.y * d.y * 0.7f) / (2f * 0.011f * 0.011f)) * Mathf.Clamp01(1f - Mathf.Abs(d.z) / 0.05f);
+                var d = v - mouth; float x = Mathf.Abs(d.x), corner = Mathf.Exp(-((x - 0.027f) * (x - 0.027f) + d.y * d.y * 0.7f) / (2f * 0.011f * 0.011f)) * Mathf.Clamp01(1f - Mathf.Abs(d.z) / 0.05f);
                 return new Vector3(Mathf.Sign(d.x) * 0.0045f, 0.0062f, -0.0025f) * corner;
             }));
-            Wire(hero.AddComponent<HeroFace>(), ("brows", brows), ("face", body));
-        }
-
-        /// <summary>Where his lips meet: on the front of the face, the deepest dent between nose and chin.</summary>
-        static Vector3 Mouth(SkinnedMeshRenderer body, float cx, out string log)
-        {
-            var to = body.transform.localToWorldMatrix; var all = body.sharedMesh.vertices.Select(v => to.MultiplyPoint3x4(v)).ToArray(); float top = all.Max(v => v.y);
-            var mid = all.Where(v => Mathf.Abs(v.x - cx) < 0.006f && v.y > top - 0.26f).ToArray(); float front = mid.Max(v => v.z); var nose = mid.First(v => v.z == front);
-            // straight down from the nose: outermost point per 2 mm
-            var line = Enumerable.Range(5, 40).Select(i => { float y = nose.y - i * 0.002f; var near = mid.Where(v => Mathf.Abs(v.y - y) < 0.003f).ToArray(); return new Vector3(cx, y, near.Length > 0 ? near.Max(v => v.z) : -9f); }).Where(v => v.z > -8f).ToArray();
-            int best = 1; float dent = float.MinValue; for (int i = 2; i < line.Length - 2; i++) if (line[i].y < nose.y - 0.022f && line[i].y > nose.y - 0.055f) { float d = Mathf.Max(line[i - 2].z, line[i - 1].z) + Mathf.Max(line[i + 2].z, line[i + 1].z) - 2f * line[i].z; if (d > dent) { dent = d; best = i; } }
-            log = $"nose {nose:F3} mouth {line[best]:F3} dent {dent:F4}"; return line[best];
+            Wire(hero.AddComponent<HeroFace>(), ("brows", body), ("face", body));
         }
 
         static void BuildMood(GameObject systems, GameFlow flow, RunnerMotor motor, PoliceChaser police, WeatherDirector weather, GameObject hero)

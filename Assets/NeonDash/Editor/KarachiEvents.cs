@@ -182,7 +182,7 @@ namespace NeonDash.EditorTools
         {
             string path = Tex + "RickshawStand.png"; AssetDatabase.ImportAsset(path); var imp = (TextureImporter)AssetImporter.GetAtPath(path); if (imp.anisoLevel != 8) { imp.anisoLevel = 8; imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport(); }
             var paint = Plain("RickshawStand", Color.white, 0.2f); paint.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path)); var steel = Plain("StandPost", Hex(0x6B7072), 0.35f);
-            var root = new GameObject("StandBoard").transform; root.SetParent(chunk, false); root.localPosition = new Vector3(side * 5.75f, 0.16f, z - 0.35f); root.localRotation = Quaternion.Euler(0f, side * 8f, 0f);
+            var root = new GameObject("StandBoard").transform; root.SetParent(chunk, false); root.localPosition = new Vector3(Across(side * 5.75f), 0.16f, z - 0.35f); root.localRotation = Quaternion.Euler(0f, side * 8f, 0f);
             void Part(PrimitiveType kind, Material m, Vector3 at, Vector3 size) { var g = GameObject.CreatePrimitive(kind); UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.localPosition = at; g.transform.localScale = size; Plainly(g.GetComponent<MeshRenderer>(), m); }
             Part(PrimitiveType.Quad, paint, new Vector3(0f, 2.45f, -0.03f), new Vector3(1.9f, 0.594f, 1f)); Part(PrimitiveType.Cube, steel, new Vector3(0f, 2.45f, 0f), new Vector3(1.94f, 0.63f, 0.04f));
             foreach (float x in new[] { -0.85f, 0.85f }) Part(PrimitiveType.Cube, steel, new Vector3(x, 1.1f, 0.03f), new Vector3(0.05f, 2.2f, 0.05f));

@@ -1,6 +1,6 @@
 # Neon Dash: Karachi Run
 
-3D endless runner through Saddar, Karachi. Unity 6000.7.1f1, URP, Input System.
+3D endless runner through FB Area, Karachi (Water Pump, Ayesha Manzil, Karimabad). Unity 6000.7.1f1, URP, Input System.
 
 Open `Assets/NeonDash/Scenes/Karachi.unity` and press Play.
 
@@ -72,6 +72,7 @@ Enter or Space also starts a run from the menu.
    Run, jump and slide: put Mixamo's "Running", running "Jump" and "Running Slide" (X Bot, FBX for Unity, with skin, 60 fps) in `Assets/NeonDash/Art/Characters/Animations/Mixamo` as `Running.fbx`, `Running_Jump.fbx` and `Running_Slide.fbx`. Without them the builder keeps the clips made earlier.
    Police officer: `blender --background --python Blender/karachi_police.py -- <project>/Assets/NeonDash/Art/Characters/Police` (MPFB too).
    Raincoat and jacket: `blender --background Blender/ND_Hero.blend --factory-startup --python Blender/hero_coats.py -- <project>/Assets/NeonDash/Art/Characters/Hero`. `ND_Hero.blend` is written by `karachi_boy.py`.
+   The hero in the game is the user's own character: `blender --background --factory-startup Blender/ND_Hero.blend --python Blender/real_hero.py -- <ShalwarKameez_Male_v8.blend> <project>` writes `ND_Hero_Real.fbx`, `ND_Coats_Real.fbx` and the `Real_*` textures; run it after `hero_coats.py`, then `KarachiBuilder.BuildHeroOnly`. To go back to the first hero, point `HeroModel` and `CoatModel` in `KarachiBuilder.cs` at `ND_Hero.fbx` and `ND_Coats.fbx` (`Face` in `KarachiMood.cs` needs its version from git too).
    Police naka: `blender --background --factory-startup --python Blender/naka_kit.py -- <project>`; its board is `Blender/signs/naka_board.html`.
 4. Coins and power-ups: `blender --background --factory-startup --python Blender/pickups_kit.py -- <project>`
 5. Menu art and icon: `node Blender/ui/build_ui.mjs <ffmpeg>`
@@ -98,11 +99,13 @@ Then `Neon Dash > Build Karachi`, or only a part: `KarachiBuilder.BuildTraffic`,
 
 - Animations: Universal Animation Library by Quaternius (CC0); run, jump, landing and slide from Mixamo (Adobe), free to use in the game, original FBX files not shared here
 - Road, paving, wall and stone textures: Poly Haven (CC0)
-- Hero and police officer base bodies, hair, shoes and the uniform's cut: MakeHuman / MPFB (CC0)
+- Hero: adapted from Microsoft Rocketbox avatars (MIT, see THIRD_PARTY_NOTICES.md)
+- Police officer base body, hair, shoes and the uniform's cut, and the first hero: MakeHuman / MPFB (CC0)
+- Shop places: OpenStreetMap contributors (ODbL)
 - Urdu lettering: Noto Nastaliq Urdu (SIL Open Font License)
 - Live weather: Open-Meteo.com (CC BY 4.0). The free service is for non-commercial use: before the game earns money, take their paid plan or another service.
 - Menu font: Lilita One (SIL Open Font License, text next to the font)
 - Music and sound effects: made for this game by `Blender/audio/synth.mjs`
 - Voices: made with Chatterbox Multilingual (Resemble AI, MIT), Piper (MIT) and Kokoro (Apache 2.0)
 
-All shop names are invented or generic.
+Several shop boards carry the names of real businesses in FB Area, in our own lettering and without their logos. The game is not affiliated with or endorsed by them; get their permission before a public release.

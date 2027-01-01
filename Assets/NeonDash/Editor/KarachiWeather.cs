@@ -22,7 +22,7 @@ namespace NeonDash.EditorTools
         /// <summary>Hangs both coats on the hero's own bones. Their model has a copy of his skeleton, so the bones are matched by name.</summary>
         static void Coats(GameObject hero)
         {
-            string path = Hero + "ND_Coats.fbx"; AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); var imp = (ModelImporter)AssetImporter.GetAtPath(path);
+            string path = CoatModel; AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); var imp = (ModelImporter)AssetImporter.GetAtPath(path);
             if (imp.animationType != ModelImporterAnimationType.Generic || !imp.bakeAxisConversion)
             {
                 imp.animationType = ModelImporterAnimationType.Generic; imp.avatarSetup = ModelImporterAvatarSetup.NoAvatar; imp.bakeAxisConversion = true; imp.importAnimation = imp.importCameras = imp.importLights = imp.importBlendShapes = false; imp.SaveAndReimport();

@@ -188,6 +188,9 @@ namespace NeonDash.EditorTools
         }
 
         // ------------------------------------------------------------ hero
+        /// <summary>The user's own character (Blender/real_hero.py). The first hero is still there: ND_Hero.fbx with ND_Coats.fbx.</summary>
+        const string HeroModel = Hero + "ND_Hero_Real.fbx", CoatModel = Hero + "ND_Coats_Real.fbx";
+
         static GameObject ImportHuman(string path)
         {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -243,16 +246,24 @@ namespace NeonDash.EditorTools
             Own("Hero_Eyes", "NeonDash/HeroEye", T("Hero_Eyes"));
             foreach (var n in new[] { "Hero_Hair", "Hero_Brows", "Hero_Lashes" }) Own(n, "NeonDash/HeroHair", T(n, cut: true)).SetColor("_BaseColor", new Color(0.21f, 0.175f, 0.155f));
             d["Hero_Brows"].SetFloat("_Shine", 0.3f); d["Hero_Brows"].SetFloat("_Cutoff", 0.8f); d["Hero_Lashes"].SetFloat("_Shine", 0.1f); d["Hero_Lashes"].SetFloat("_Cutoff", 0.9f);
+
+            // the user's character, with his own textures
+            L("Hero_ClothReal", "Real_Body", 0.08f, "Real_Body_Normal", 1f, two: true, size: 2048); L("Hero_ShoesReal", "Real_Shoes", 0.35f, "Real_Shoes_Normal", two: true); L("Hero_EyesReal", "Real_Head", 0.6f, size: 2048);
+            void Flesh(string n, string map, string mask, float relief) { var m = Own(n, "NeonDash/HeroSkin", T(map, size: 2048)); m.SetTexture("_BumpMap", T(map + "_Normal", true, size: 2048)); m.SetTexture("_MaskMap", T(mask, data: true)); m.SetFloat("_BumpScale", relief); m.SetColor("_BaseColor", new Color(0.90f, 0.81f, 0.74f)); }      // warm wheat brown: the sky of the street makes skin pale and pink
+            // the hairs of the beard stay sharp from the game's distance
+            var sharp = (TextureImporter)AssetImporter.GetAtPath(Hero + "Textures/Real_Head.png"); if (sharp.mipMapBias != -1f) { sharp.mipMapBias = -1f; sharp.SaveAndReimport(); }
+            Flesh("Hero_HeadReal", "Real_Head", "Real_Head_Mask", 1.3f); Flesh("Hero_HandsReal", "Real_Body", "Real_Hands_Mask", 1f);
+            Own("Hero_HairReal", "NeonDash/HeroHair", T("Real_Hair", cut: true)).SetColor("_BaseColor", new Color(0.09f, 0.075f, 0.065f)); d["Hero_HairReal"].SetFloat("_Shine", 0.35f); d["Hero_HairReal"].SetFloat("_Cutoff", 0.4f);
             return d;
         }
 
         /// <summary>Only the hero's materials and model, for quick looks while working on him.</summary>
-        public static string RefreshHero() { ImportHuman(Hero + "ND_Hero.fbx"); HeroMaterials(); AssetDatabase.SaveAssets(); return "hero refreshed"; }
+        public static string RefreshHero() { ImportHuman(HeroModel); HeroMaterials(); AssetDatabase.SaveAssets(); return "hero refreshed"; }
 
         static GameObject BuildHero(Dictionary<string, AnimationClip> clips, Dictionary<string, GameObject> things, ShopCatalog catalog)
         {
             var mats = HeroMaterials();
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(ImportHuman(Hero + "ND_Hero.fbx"));
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(ImportHuman(HeroModel));
             go.name = "Hero";
             foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -283,7 +294,9 @@ namespace NeonDash.EditorTools
         /// <summary>Bends the hero's skeleton for the clips the library does not have. Directions are his own right, up and forward.</summary>
         sealed class Poser
         {
-            public Animator anim; public Vector3 right, fwd;
+            public Animator anim; public Vector3 right, fwd; float tilt;
+            /// <summary>The poses give the line from ankle to toes of the first hero, which fell by 27 degrees with the sole flat. Call at rest: how much steeper this one's is.</summary>
+            public void Feet() { Vector3 d = B(HumanBodyBones.LeftToes).position - B(HumanBodyBones.LeftFoot).position; tilt = Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) - 26.9f * Mathf.Deg2Rad; }
             public Transform B(HumanBodyBones b) => anim.GetBoneTransform(b);
             Vector3 D(float r, float u, float f) => (right * r + Vector3.up * u + fwd * f).normalized;
             public void Aim(HumanBodyBones bone, HumanBodyBones child, float r, float u, float f) { var t = B(bone); t.rotation = Quaternion.FromToRotation(B(child).position - t.position, D(r, u, f)) * t.rotation; }
@@ -293,7 +306,7 @@ namespace NeonDash.EditorTools
             public void Leg(bool r, Vector3 thigh, Vector3 shin, Vector3 foot)
             {
                 HumanBodyBones a = r ? HumanBodyBones.RightUpperLeg : HumanBodyBones.LeftUpperLeg, b = r ? HumanBodyBones.RightLowerLeg : HumanBodyBones.LeftLowerLeg, c = r ? HumanBodyBones.RightFoot : HumanBodyBones.LeftFoot, d = r ? HumanBodyBones.RightToes : HumanBodyBones.LeftToes;
-                Aim(a, b, thigh.x, thigh.y, thigh.z); Aim(b, c, shin.x, shin.y, shin.z); Aim(c, d, foot.x, foot.y, foot.z);
+                Aim(a, b, thigh.x, thigh.y, thigh.z); Aim(b, c, shin.x, shin.y, shin.z); float flat = new Vector2(foot.x, foot.z).magnitude, down = Mathf.Min(Mathf.Atan2(-foot.y, flat) + tilt, 1.5f); Aim(c, d, foot.x / flat * Mathf.Cos(down), -Mathf.Sin(down), foot.z / flat * Mathf.Cos(down));
             }
             public void Arm(bool r, Vector3 upper, Vector3 lower)
             {
@@ -302,10 +315,10 @@ namespace NeonDash.EditorTools
             }
         }
 
-        /// <summary>A looping clip between two poses: pose(p, 0) at both ends, pose(p, 1) in the middle.</summary>
-        static AnimationClip PoseClip(string name, float seconds, Action<Poser, float> pose)
+        /// <summary>A looping clip between two poses: pose(p, 0) at both ends, pose(p, 1) in the middle. stands: his soles are put on the ground.</summary>
+        static AnimationClip PoseClip(string name, float seconds, Action<Poser, float> pose, bool stands = false)
         {
-            var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var go = UnityEngine.Object.Instantiate(ImportHuman(HeroModel)); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var p = new Poser { anim = go.GetComponent<Animator>() };
             using var handler = new HumanPoseHandler(p.anim.avatar, go.transform); var human = new HumanPose(); handler.GetHumanPose(ref human);
             var face = Quaternion.Inverse(Quaternion.Euler(0f, human.bodyRotation.eulerAngles.y, 0f));
@@ -314,10 +327,12 @@ namespace NeonDash.EditorTools
             var clip = Asset(Out + name + ".anim", () => new AnimationClip()); clip.ClearCurves(); clip.frameRate = 30f;
             var tracks = new Dictionary<string, List<Keyframe>>(); void Key(string track, float time, float value) { if (!tracks.TryGetValue(track, out var l)) tracks[track] = l = new List<Keyframe>(); l.Add(new Keyframe(time, value)); }
             var rest = go.GetComponentsInChildren<Transform>().Select(t => (t, t.localPosition, t.localRotation)).ToArray();
+            p.Feet(); var soles = new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftToes, HumanBodyBones.RightToes }.Select(b => (t: p.B(b), p.B(b).position.y)).ToArray();
             for (int i = 0; i <= 2; i++)
             {
                 foreach (var (t, lp, lr) in rest) { t.localPosition = lp; t.localRotation = lr; }
-                pose(p, i == 1 ? 1f : 0f); handler.GetHumanPose(ref human);
+                pose(p, i == 1 ? 1f : 0f); if (stands) p.B(HumanBodyBones.Hips).position -= Vector3.up * soles.Min(s => s.t.position.y - s.y);
+                handler.GetHumanPose(ref human);
                 float time = i * seconds * 0.5f; Vector3 at = face * human.bodyPosition; var q = face * human.bodyRotation;
                 Key("RootT.x", time, 0f); Key("RootT.y", time, at.y); Key("RootT.z", time, 0f);
                 Key("RootQ.x", time, q.x); Key("RootQ.y", time, q.y); Key("RootQ.z", time, q.z); Key("RootQ.w", time, q.w);
@@ -375,13 +390,16 @@ namespace NeonDash.EditorTools
         static AnimationClip SlideClip() => Lie(MoveClip("Hero_Slide", "Running_Slide", 0.95f, t => t < 0.12f ? Mathf.Lerp(5f, 19f, t / 0.12f) : t < 0.55f ? Mathf.Lerp(19f, 43f, (t - 0.12f) / 0.43f) : t < 0.75f ? Mathf.Lerp(43f, 62f, (t - 0.55f) / 0.2f) : Mathf.Lerp(62f, 82f, (t - 0.75f) / 0.2f)),
             0.085f, 0.07f, t => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.03f, 0.12f, t)) * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.56f, 0.74f, t)));
 
+        /// <summary>Only the poses made here, not his gestures.</summary>
+        public static string RefreshPoses() { StandClip(); PaintClip(); FlyClip(); HangClip(); AssetDatabase.SaveAssets(); return "poses refreshed"; }
+
         /// <summary>Only his moves, for quick looks while working on them.</summary>
         public static string RefreshMoves() { JumpAir(); JumpLand(); RunClip(); SlideClip(); AssetDatabase.SaveAssets(); return "moves refreshed"; }
 
         /// <summary>His legs are not the original's: moves the body so the lower foot stands on the road while it should (weight 1) and leaves the flight alone (0). No weight: one shift for the whole clip, so his lowest step is on the road and the bounce stays.</summary>
         static string Ground(AnimationClip clip, Func<float, float> weight)
         {
-            var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>();
+            var go = UnityEngine.Object.Instantiate(ImportHuman(HeroModel)); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>();
             var feet = new[] { HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot }.Select(b => a.GetBoneTransform(b)).ToArray(); var rest = feet.Select(f => f.position.y).ToArray();
             var bind = EditorCurveBinding.FloatCurve("", typeof(Animator), "RootT.y"); var curve = AnimationUtility.GetEditorCurve(clip, bind); var keys = curve.keys; float lowest = 9f; string log = clip.name + ": ";
             AnimationMode.StartAnimationMode();
@@ -399,7 +417,7 @@ namespace NeonDash.EditorTools
         static AnimationClip Lie(AnimationClip clip, float drop, float toe, Func<float, float> weight)
         {
             if (!File.Exists(Anims + "Mixamo/Running_Slide.fbx")) return clip;          // the finished clip was kept as it is
-            var go = UnityEngine.Object.Instantiate(ImportHuman(Hero + "ND_Hero.fbx")); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>(); var foot = a.GetBoneTransform(HumanBodyBones.LeftToes);
+            var go = UnityEngine.Object.Instantiate(ImportHuman(HeroModel)); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var a = go.GetComponent<Animator>(); var foot = a.GetBoneTransform(HumanBodyBones.LeftToes);
             const string Thigh = "Left Upper Leg Front-Back"; int muscle = Array.IndexOf(HumanTrait.MuscleName, Thigh);
             var high = EditorCurveBinding.FloatCurve("", typeof(Animator), "RootT.y"); var leg = EditorCurveBinding.FloatCurve("", typeof(Animator), Thigh); var y = AnimationUtility.GetEditorCurve(clip, high); var l = AnimationUtility.GetEditorCurve(clip, leg); var ys = y.keys; var ls = l.keys;
             using var handler = new HumanPoseHandler(a.avatar, go.transform); var pose = new HumanPose(); var add = new float[ls.Length];
@@ -426,7 +444,7 @@ namespace NeonDash.EditorTools
             p.Turn(HumanBodyBones.Chest, -2f - 2f * s); p.Turn(HumanBodyBones.Neck, 2f + 1.5f * s); p.Turn(HumanBodyBones.Head, 1f);
             p.Leg(true, V(0.07f, -1f, 0.06f), V(0.03f, -1f, -0.06f), V(0.3f, -0.45f, 1f)); p.Leg(false, V(-0.10f, -1f, 0.02f), V(-0.06f, -1f, -0.05f), V(-0.25f, -0.45f, 1f));
             p.Arm(false, V(-0.24f, -1f, -0.06f), V(-0.10f, -1f, 0.20f + 0.03f * s)); p.Arm(true, V(0.72f, -0.80f, -0.28f - 0.03f * s), V(-0.72f, -0.42f, 0.42f));
-        });
+        }, true);
 
         /// <summary>Jetpack: leaning into the flight, legs trailing, arms steering.</summary>
         static AnimationClip FlyClip() => PoseClip("Hero_Fly", 1.4f, (p, s) =>
@@ -537,22 +555,25 @@ namespace NeonDash.EditorTools
         /// <summary>One 40 m stretch. "Piece@z" entries come from the kit.</summary>
         static readonly string[][] Layouts =
         {
-            new[] { "Street_A@0", "Empress_L@0", "B_Colonial_R@0", "B_Plaza_R@20", "Bunting@0", "Stall_R@9", "Bikes_R@27", "Stall_L@31" },
-            new[] { "Street_B@0", "B_FlatsA_L@0", "B_FlatsB_L@10", "B_Plaza_L@20", "B_FlatsC_R@0", "B_Colonial_R@20", "Gantry@13", "Stall_L@8", "Bikes_L@16", "Dhaba_R@28", "Rickshaws_R@8.5" },
-            new[] { "Street_A@0", "B_Colonial_L@0", "B_FlatsC_L@20", "B_FlatsA_R@0", "B_FlatsB_R@10", "B_Colonial_R@20", "Footbridge@30", "Dhaba_L@8", "Stall_R@14", "Bikes_R@7" },
-            new[] { "Street_B@0", "B_Plaza_L@0", "B_FlatsB_L@20", "B_FlatsA_L@30", "B_FlatsC_R@0", "B_Plaza_R@20", "Bunting@0", "Dhaba_R@8", "Bikes_L@12", "Stall_L@28", "Stall_R@29" },
-            new[] { "Street_A@0", "B_FlatsC_L@0", "B_Colonial_L@20", "B_Plaza_R@0", "B_FlatsB_R@20", "B_FlatsA_R@30", "Stall_L@9", "Bikes_R@12", "Stall_R@32", "Dhaba_L@29", "Rickshaws_L@14" },
-            new[] { "Street_B@0", "B_FlatsB_L@0", "B_FlatsA_L@10", "B_Colonial_L@20", "B_Colonial_R@0", "B_FlatsC_R@20", "Bunting@0", "Bikes_L@14", "Stall_R@9", "Dhaba_R@28", "Stall_L@31", "Rickshaws_L@18.5" },
+            new[] { "Street_A@0", "Meena_L@0", "B_Block_R@0", "B_Tower_R@20", "Bunting@0", "Stall_R@9", "Bikes_R@27", "Stall_L@31" },
+            new[] { "Street_B@0", "B_FlatsA_L@0", "B_FlatsB_L@10", "B_Tower_L@20", "B_FlatsC_R@0", "B_Block_R@20", "Gantry@13", "Stall_L@8", "Bikes_L@16", "Dhaba_R@28", "Rickshaws_R@8.5" },
+            new[] { "Street_A@0", "B_Block_L@0", "B_FlatsC_L@20", "B_FlatsA_R@0", "B_FlatsB_R@10", "B_Block_R@20", "Footbridge@30", "Dhaba_L@8", "Stall_R@14", "Bikes_R@7" },
+            new[] { "Street_B@0", "B_Tower_L@0", "B_FlatsB_L@20", "B_FlatsA_L@30", "B_FlatsC_R@0", "B_Tower_R@20", "Bunting@0", "Dhaba_R@8", "Bikes_L@12", "Stall_L@28", "Stall_R@29" },
+            new[] { "Street_A@0", "B_FlatsC_L@0", "B_Block_L@20", "B_Tower_R@0", "B_FlatsB_R@20", "B_FlatsA_R@30", "Stall_L@9", "Bikes_R@12", "Stall_R@32", "Dhaba_L@29", "Rickshaws_L@14" },
+            new[] { "Street_B@0", "B_FlatsB_L@0", "B_FlatsA_L@10", "B_Block_L@20", "B_Block_R@0", "B_FlatsC_R@20", "Bunting@0", "Bikes_L@14", "Stall_R@9", "Dhaba_R@28", "Stall_L@31", "Rickshaws_L@18.5" },
         };
-        /// <summary>Behind the start, at the start, then Empress Market straight ahead: Saddar from the first second.</summary>
+        /// <summary>Behind the start, at the start, then the Meena Bazaar building: FB Area from the first second.</summary>
         static readonly int[] Opening = { 2, 3, 0, 1 };
+        /// <summary>The right pavement lies beyond the divider and the other carriageway (SHIFT in karachi_kit.py).</summary>
+        const float Shift = 9.9f;
+        static float Across(float x) => x > 5f ? x + Shift : x;
 
         static GameObject BuildChunk(int index, string[] layout, Dictionary<string, MeshRenderer> kit, Dictionary<string, Material> mats, People people, GameObject[] walkers)
         {
             var parts = new Dictionary<string, MeshRenderer>(kit); var place = new List<(string, float)> { ("Poles", 0f) }; int n = 0; var alive = new List<(string, Vector3, float)>(); var spare = new List<GameObject>(); var boards = new List<(float side, float z)>(); Dictionary<string, MeshRenderer> traffic = null;
             void Person(string clip, float x, float z, float yaw, float y = 0.16f, bool woman = false)
             {
-                string id = "person" + n++; parts[id] = people.Pose(clip, (n * 0.37f + index * 0.13f) % 1f, new Vector3(x, y, z), yaw, 0.95f + 0.08f * ((n * 7 + index) % 5) / 4f, woman); place.Add((id, 0f));
+                string id = "person" + n++; parts[id] = people.Pose(clip, (n * 0.37f + index * 0.13f) % 1f, new Vector3(Across(x), y, z), yaw, 0.95f + 0.08f * ((n * 7 + index) % 5) / 4f, woman); place.Add((id, 0f));
             }
             foreach (var e in layout)
             {
@@ -561,14 +582,14 @@ namespace NeonDash.EditorTools
                 if (s[0].StartsWith("Stall")) { Alive("FruitWala" + (index + (int)z) % 2, side * 6.75f, z, inwards); Person("Idle_Loop", side * 5.7f, z + 1.75f, 180f - side * 20f, woman: true); }
                 if (s[0].StartsWith("Rickshaws")) { Stand(side, z); continue; }
                 if (s[0].StartsWith("Dhaba")) { Alive("ChaiWala", side * 7.25f, z + 1f, inwards); Alive("Drinker", side * 6.1f, z + 3.72f, 0f); Person("Sitting_Talking_Loop", side * 6.9f, z + 4.82f, 180f); }
-                if (s[0].StartsWith("B_Colonial") || s[0].StartsWith("B_FlatsC")) { bool pair = (index + (int)z / 10) % 2 == 0; Person("Idle_Talking_Loop", side * 7.5f, z + 4.55f, 20f * side, woman: pair); Person("Idle_Talking_Loop", side * 7.55f, z + 5.45f, 180f + 15f * side, woman: pair); }
-                if (s[0].StartsWith("B_Plaza")) Person("Idle_Loop", side * 7.6f, z + 11.5f, inwards);
+                if (s[0].StartsWith("B_Block") || s[0].StartsWith("B_FlatsC")) { bool pair = (index + (int)z / 10) % 2 == 0; Person("Idle_Talking_Loop", side * 7.5f, z + 4.55f, 20f * side, woman: pair); Person("Idle_Talking_Loop", side * 7.55f, z + 5.45f, 180f + 15f * side, woman: pair); }
+                if (s[0].StartsWith("B_Tower")) Person("Idle_Loop", side * 7.6f, z + 11.5f, inwards);
             }
-            void Alive(string actor, float x, float z, float yaw) => alive.Add((actor, new Vector3(x, 0.16f, z), yaw));
+            void Alive(string actor, float x, float z, float yaw) => alive.Add((actor, new Vector3(Across(x), 0.16f, z), yaw));
             void Stand(float side, float z)
             {
                 traffic ??= LoadKit(Art + "ND_KarachiTraffic.fbx"); int i = 0;
-                foreach (var kind in new[] { "RickshawGreen", "RickshawBlue" }) { var r = UnityEngine.Object.Instantiate(traffic[kind], new Vector3(side * 6.35f, 0.16f, z + 1.5f + 3.4f * i), Quaternion.Euler(0f, side > 0f ? 4f : -5f, 0f)); string id = "stand" + side + i++; r.name = id; parts[id] = r; place.Add((id, 0f)); spare.Add(r.gameObject); }
+                foreach (var kind in new[] { "RickshawGreen", "RickshawBlue" }) { var r = UnityEngine.Object.Instantiate(traffic[kind], new Vector3(Across(side * 6.35f), 0.16f, z + 1.5f + 3.4f * i), Quaternion.Euler(0f, side > 0f ? 4f : -5f, 0f)); string id = "stand" + side + i++; r.name = id; parts[id] = r; place.Add((id, 0f)); spare.Add(r.gameObject); }
                 Alive("Driver0", side * 5.45f, z + 7.35f, 28f * side); Alive("Driver1", side * 6.05f, z + 8.35f, 180f + 32f * side); boards.Add((side, z));
             }
             var mesh = Merge(parts, mats, place, out var used); foreach (var g in spare) UnityEngine.Object.DestroyImmediate(g); MeshLodUtility.GenerateMeshLods(mesh, 3);
@@ -580,7 +601,7 @@ namespace NeonDash.EditorTools
             {
                 var w = (GameObject)PrefabUtility.InstantiatePrefab(walkers[(index + i) % walkers.Length], go.transform);
                 float side = i % 2 == 0 ? 1f : -1f;
-                w.transform.localPosition = new Vector3(side * 8.0f, 0.16f, 6f + i * 13f); w.transform.localRotation = Quaternion.Euler(0f, (index + i) % 2 == 0 ? 180f : 0f, 0f);
+                w.transform.localPosition = new Vector3(Across(side * 8.0f), 0.16f, 6f + i * 13f); w.transform.localRotation = Quaternion.Euler(0f, (index + i) % 2 == 0 ? 180f : 0f, 0f);
             }
             foreach (var (actor, at, yaw) in alive) { var a = Actor(actor, go.transform).transform; a.localPosition = at; a.localRotation = Quaternion.Euler(0f, yaw, 0f); }
             foreach (var (side, z) in boards) StandBoard(go.transform, side, z);
@@ -588,6 +609,22 @@ namespace NeonDash.EditorTools
             var prefab = Fresh(go, name);
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        /// <summary>Vehicles for the carriageway beyond the divider, two lanes of it.</summary>
+        static void Crossflow(Transform eye)
+        {
+            var root = new GameObject("FarTraffic");
+            var kinds = new[] { "RickshawYellow", "Motorbike", "Minibus", "RickshawBlue", "DeliveryBike", "RickshawGreen", "Motorbike", "Minibus" };
+            for (int i = 0; i < 14; i++)
+            {
+                var from = AssetDatabase.LoadAssetAtPath<GameObject>(Out + "Obstacle_" + kinds[i % kinds.Length] + ".prefab").GetComponentInChildren<MeshFilter>();
+                var go = new GameObject(kinds[i % kinds.Length], typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(root.transform, false);
+                go.GetComponent<MeshFilter>().sharedMesh = from.sharedMesh;
+                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterials = from.GetComponent<MeshRenderer>().sharedMaterials; mr.shadowCastingMode = ShadowCastingMode.Off;
+                go.transform.SetPositionAndRotation(new Vector3(i % 2 == 0 ? 8.2f : 13.2f, 0f, i * 11.4f - 8f), from.transform.rotation);
+            }
+            Wire(root.AddComponent<FarTraffic>(), ("eye", eye));
         }
 
         /// <summary>Where somebody calls out to the runner.</summary>
@@ -598,7 +635,7 @@ namespace NeonDash.EditorTools
             {
                 var s = e.Split('@'); float side = s[0].EndsWith("_L") ? -1f : 1f, z = float.Parse(s[1]);
                 if (s[0].StartsWith("Dhaba")) Spot(TalkTopic.ChaiStall, z + 1f); else if (s[0].StartsWith("Stall")) Spot(TalkTopic.FruitStall, z); else if (s[0].StartsWith("Rickshaws")) Spot(TalkTopic.RickshawStand, z + 7.5f);
-                void Spot(TalkTopic what, float at) { var t = new GameObject("Talk_" + what).AddComponent<TalkSpot>(); t.topic = what; t.transform.SetParent(chunk.transform, false); t.transform.localPosition = new Vector3(side * 6.8f, 1.6f, at); }
+                void Spot(TalkTopic what, float at) { var t = new GameObject("Talk_" + what).AddComponent<TalkSpot>(); t.topic = what; t.transform.SetParent(chunk.transform, false); t.transform.localPosition = new Vector3(Across(side * 6.8f), 1.6f, at); }
             }
         }
 
@@ -690,6 +727,8 @@ namespace NeonDash.EditorTools
             var chase = cam.gameObject.AddComponent<RunnerCamera>(); Wire(chase, ("target", motor), ("flow", flow));
             var so = new SerializedObject(chase); so.FindProperty("offset").vector3Value = new Vector3(0f, 2.85f, -4.35f); so.ApplyModifiedPropertiesWithoutUndo();     // closer than the neon city: the hero is the star
             cam.transform.SetPositionAndRotation(new Vector3(0f, 3.15f, -5.2f), Quaternion.Euler(8.4f, 0f, 0f));
+
+            Crossflow(cam.transform);
 
             var volume = new GameObject("Post").AddComponent<Volume>(); volume.isGlobal = true; volume.sharedProfile = Post();
             var powers = player.AddComponent<RunnerPowers>(); var score = systems.AddComponent<RunScore>(); var sound = new GameObject("Audio").AddComponent<AudioDirector>();

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5704600170261921617
+--- !u!1 &1071776466678984458
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 294699902227354956}
-  - component: {fileID: 8238236392608056309}
-  - component: {fileID: 7954362627074579167}
+  - component: {fileID: 1651198881422664847}
+  - component: {fileID: 3399267238274173723}
+  - component: {fileID: 5673596186003448047}
   m_Layer: 0
   m_Name: Obstacle_NakaBarrier
   m_TagString: Untagged
@@ -18,13 +18,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &294699902227354956
+--- !u!4 &1651198881422664847
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5704600170261921617}
+  m_GameObject: {fileID: 1071776466678984458}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -33,21 +33,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &8238236392608056309
+--- !u!33 &3399267238274173723
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5704600170261921617}
+  m_GameObject: {fileID: 1071776466678984458}
   m_Mesh: {fileID: 4300000, guid: 0a5a61dbb03bd84468afbb0da38c50be, type: 2}
---- !u!23 &7954362627074579167
+--- !u!23 &5673596186003448047
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5704600170261921617}
+  m_GameObject: {fileID: 1071776466678984458}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
